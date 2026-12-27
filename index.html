@@ -79,14 +79,13 @@
   .field { width:100%; min-height:44px; padding:8px 14px; border:1px solid #bbb; border-radius:4px; background:#fff; color:#333; box-shadow:inset 0 1px 1px rgba(0,0,0,.075); }
   .ms-table th:nth-child(2) { width:auto; }
   .ms-table td:nth-child(2) { white-space:normal; }
-  .sources { padding:15px; }
-  .sources .add { max-width:420px; margin-top:10px; }
   #src-list { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 0; padding:0; list-style:none; }
   #src-list:empty { display:none; }
   #src-list li { display:flex; align-items:center; padding:2px 4px 2px 10px; border:1px solid #ccc; border-radius:3px; background:#fff; }
   #ms-ids { width:290px; max-width:100%; }
-  .ms-table table { min-width:820px; }
-  .ms-table td:nth-child(4) { width:45%; min-width:140px; white-space:normal; }
+  .ms-table table { min-width:840px; }
+  .ms-table td:nth-child(4) { min-width:150px; white-space:normal; }
+  .ms-table td:nth-child(5) { width:35%; min-width:140px; white-space:normal; }
   .field[readonly] { background:#eee; }
   .ms-table th:last-child, .ms-table td:last-child { width:180px; }
   .sub { color:#666; }
@@ -212,13 +211,6 @@
       </div>
     </div>
 
-    <h2>Sources</h2>
-    <div class="panel sources">
-      <div class="hint" id="src-hint">Only orders from these sources are invoiced by a master seller. This applies to all master sellers.</div>
-      <div class="add"><select class="field" id="src-pick" aria-label="Source" aria-describedby="src-hint"></select><button class="btn" id="src-add">Add Source</button></div>
-      <ul id="src-list"></ul>
-    </div>
-
     <h2>Filter Options</h2>
     <form class="panel filters" id="ms-filters">
       <div class="actions"><button class="btn">Apply</button><button class="btn" type="reset">Clear</button></div>
@@ -226,7 +218,7 @@
 
     <div class="table ms-table" id="ms-table" tabindex="0" role="region" aria-label="Master sellers">
       <table>
-        <thead><tr><th>Master FC ID</th><th>FC Name</th><th>Status</th><th>Store IDs</th><th>View / Edit</th></tr></thead>
+        <thead><tr><th>Master FC ID</th><th>FC Name</th><th>Status</th><th>Sources</th><th>Store IDs</th><th>View / Edit</th></tr></thead>
         <tbody id="ms-rows"></tbody>
       </table>
     </div>
@@ -244,6 +236,13 @@
     <div class="d-body">
       <div class="notice" id="ed-live">This seller is live. Changes apply to orders packed after you save.</div>
       <div class="f"><label for="m-fcId">Master FC ID <span class="req" aria-hidden="true">*</span></label><input class="field" id="m-fcId" name="fcId" list="fc-options" required><div class="hint" id="m-name">Name, address, GST, Return FC and RTO FC are read from FC Details.</div></div>
+      <div class="f">
+        <label for="src-pick">Sources</label>
+        <div class="add"><select class="field" id="src-pick" aria-describedby="src-hint"></select><button type="button" class="btn big" id="src-add">Add Source</button></div>
+        <div class="hint" id="src-hint">Only orders from these sources are invoiced by this master seller.</div>
+        <div id="src-msg" role="status"></div>
+        <ul id="src-list"></ul>
+      </div>
       <div class="f">
         <label for="fc-input">Store IDs (<span id="fc-count">0</span>)</label>
         <div class="add"><input class="field" id="fc-input" list="fc-options" placeholder="Store IDs (comma separated)"><button type="button" class="btn big" id="fc-add">Add ID</button></div>
@@ -375,8 +374,9 @@ document.addEventListener('click', e => {
 // A master seller is an existing FC (fcId) plus the stores it invoices for. Everything else is read from FC Details.
 // Saved in this browser only. Replace load/save with API calls.
 const KEY = 'fcm-master-fcs';
-let ms = []; // [{ fcId, stores:[fcId, ...], live }]
+let ms = []; // [{ fcId, sources:[name, ...], stores:[fcId, ...], live }]
 try { ms = JSON.parse(localStorage.getItem(KEY)) || ms; } catch {}
+for (const s of ms) s.sources ||= []; // saved before sources were added
 function save() { try { localStorage.setItem(KEY, JSON.stringify(ms)); } catch {} renderSellers(); }
 
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -388,31 +388,7 @@ const splitIds = t => t.split(/[\s,;]+/).filter(Boolean);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 for (const f of FCS) $('fc-options').append(new Option(f.name, f.fcId));
 
-// Sources whose orders use master sellers ("Billing entity enabled" = True). One list for all master sellers.
 const SOURCES = ['Sample Source 1', 'Sample Source 2', 'Sample Source 3', 'Sample Source 4']; // Replace with API data.
-let sources = [];
-try { sources = JSON.parse(localStorage.getItem('fcm-sources')) || sources; } catch {}
-function setSources(list) { sources = list; try { localStorage.setItem('fcm-sources', JSON.stringify(sources)); } catch {} renderSources(); }
-function renderSources() {
-  const left = SOURCES.filter(x => !sources.includes(x));
-  $('src-pick').replaceChildren(new Option(left.length ? 'Select a source' : 'All sources are added', ''), ...left.map(x => new Option(x, x)));
-  $('src-pick').disabled = $('src-add').disabled = !left.length;
-  $('src-list').replaceChildren(...sources.map(x => {
-    const li = el('li', '', x), b = el('button', 'link red', 'Remove');
-    b.setAttribute('aria-label', 'Remove ' + x); b.onclick = () => removeSource(x);
-    li.append(b); return li;
-  }));
-}
-$('src-add').onclick = async () => {
-  const x = $('src-pick').value;
-  if (!x) { toast('Select a source first.'); $('src-pick').focus(); return; }
-  if (!await ask(`Add ${x}?`, `Orders from ${x} will be invoiced by the live master seller of the store that packs them. Stores without a live master seller keep using their own details.`, 'Add Source')) return;
-  setSources([...sources, x]); toast(x + ' added.');
-};
-async function removeSource(x) {
-  if (!await ask(`Remove ${x}?`, `Orders from ${x} will go back to being invoiced with each store's own details.`, 'Remove', true)) return;
-  setSources(sources.filter(y => y !== x)); toast(x + ' removed.');
-}
 
 // Filters: a seller matches when every applied filter matches.
 const msf = $('ms-filters');
@@ -438,16 +414,16 @@ msf.onsubmit = e => { e.preventDefault(); applied = Object.fromEntries([...new F
 msf.onreset = e => { e.preventDefault(); clearFilters(); renderSellers(); };
 
 // One row per store. Downloads use the same columns as uploads, plus Status, so a download can be edited and uploaded.
-const HEAD = ['Master FC ID', 'Store ID'];
+const HEAD = ['Master FC ID', 'Store ID', 'Sources'];
 function downloadSellers(ids) {
   const list = ms.filter(s => !ids || ids.some(i => same(i, s.fcId)));
   if (!list.length) { toast(ids ? 'No master seller found for those Master FC IDs.' : 'There are no master sellers to download.'); return; }
-  const rows = list.flatMap(s => (s.stores.length ? s.stores : ['']).map(f => [s.fcId, f, s.live ? 'Live' : 'Not live']));
+  const rows = list.flatMap(s => (s.stores.length ? s.stores : ['']).map(f => [s.fcId, f, s.sources.join(', '), s.live ? 'Live' : 'Not live']));
   saveBlob('master-sellers.xlsx', writeXlsx([[...HEAD, 'Status'], ...rows]));
   const lost = (ids || []).filter(i => !seller(i));
   if (lost.length) toast('Downloaded the rest. Not found: ' + some(lost));
 }
-$('ms-sample').onclick = () => saveBlob('sample-master-sellers.xlsx', writeXlsx([HEAD, ['Sample_201', 'Sample_101'], ['Sample_201', 'Sample_102'], ['Sample_202', 'Sample_103']]));
+$('ms-sample').onclick = () => saveBlob('sample-master-sellers.xlsx', writeXlsx([HEAD, ['Sample_201', 'Sample_101', 'Sample Source 1, Sample Source 2'], ['Sample_201', 'Sample_102', 'Sample Source 1, Sample Source 2'], ['Sample_202', 'Sample_103', 'Sample Source 1']]));
 $('ms-dl-all').onclick = () => downloadSellers();
 $('ms-dl-ids').onclick = () => {
   const ids = splitIds($('ms-ids').value);
@@ -465,6 +441,9 @@ function renderSellers() {
     tr.insertCell().textContent = s.fcId;
     tr.insertCell().textContent = known(s.fcId)?.name || '';
     tr.insertCell().append(el('span', s.live ? 'state live' : 'state', s.live ? 'Live' : 'Not live'), button('live', s.live ? 'Pause' : 'Go Live', s.live ? 'btn plain' : 'btn'));
+    const src = tr.insertCell();
+    if (!s.sources.length) src.append(button('sources', 'Add Sources', 'link'));
+    for (const x of s.sources) src.append(el('span', 'chip', x));
     // Show the filtered store first, so it is visible among many.
     const td = tr.insertCell(), stores = [...s.stores].sort((a, b) => (b === applied.stores) - (a === applied.stores));
     if (!stores.length) td.append(button('stores', 'Add Store IDs', 'link'));
@@ -493,13 +472,13 @@ async function toggleLive(s) {
   if (s.live) {
     if (!await ask(`Pause ${s.fcId}?`, "Its stores will be invoiced with each store's own details. The setup stays saved.", 'Pause', true)) return;
   } else {
-    if (!s.stores.length) {
-      openEditor(s, true);
-      $('fc-msg').append(el('div', 'err', 'Add at least one Store ID before going live.')); return;
+    if (!s.sources.length || !s.stores.length) {
+      openEditor(s, s.sources.length ? 'fc-input' : 'src-pick');
+      needBoth('before going live'); return;
     }
     const f = known(s.fcId);
     if (!f?.gst || !f.state) { toast(`${s.fcId} has no GST or address in FC Details. Add it there first.`); return; }
-    if (!await ask(`Go live with ${s.fcId}?`, `Orders packed by its ${plural(s.stores.length, 'store')} will be invoiced as ${f.name}, ${f.state}, GST ${f.gst}. ` + (sources.length ? `Applies to: ${some(sources)}.` : 'No source is added yet, so nothing changes until you add one.'), 'Go Live')) return;
+    if (!await ask(`Go live with ${s.fcId}?`, `Orders packed by its ${plural(s.stores.length, 'store')} will be invoiced as ${f.name}, ${f.state}, GST ${f.gst}. Applies to orders from: ${s.sources.join(', ')}.`, 'Go Live')) return;
   }
   s.live = !s.live; save();
   toast(`${s.fcId} is ${s.live ? 'live' : 'paused'}.`);
@@ -507,19 +486,19 @@ async function toggleLive(s) {
 
 // Add / edit panel. Nothing changes until Save.
 const mf = $('ms-form'), mid = $('m-fcId');
-let editId, stores, before;
-const snapshot = () => JSON.stringify([mid.value.trim(), stores, $('fc-input').value.trim()]);
+let editId, sources, stores, before;
+const snapshot = () => JSON.stringify([mid.value.trim(), sources, $('src-pick').value, stores, $('fc-input').value.trim()]);
 
-function openEditor(s, toStores) {
-  editId = s?.fcId; stores = [...(s?.stores || [])];
+function openEditor(s, focus) {
+  editId = s?.fcId; sources = [...(s?.sources || [])]; stores = [...(s?.stores || [])];
   $('ed-title').textContent = s ? 'Edit Master Seller' : 'Add Master Seller';
   $('ed-save').textContent = s ? 'Save' : 'Add';
   $('ed-live').hidden = !s?.live;
   mid.value = s?.fcId || ''; mid.readOnly = !!s; setError(''); showName();
-  $('fc-input').value = $('fc-filter').value = ''; $('fc-msg').replaceChildren();
-  renderStores(); before = snapshot();
+  $('fc-input').value = $('fc-filter').value = ''; $('fc-msg').replaceChildren(); $('src-msg').replaceChildren();
+  renderSources(); renderStores(); before = snapshot();
   $('editor').showModal();
-  (s || toStores ? $('fc-input') : mid).focus();
+  $(focus || (s ? 'fc-input' : 'm-fcId')).focus();
 }
 async function closeEditor() {
   if (snapshot() !== before && !await ask('Discard your changes?', 'What you changed here has not been saved.', 'Discard', true, 'Keep editing')) return;
@@ -545,6 +524,33 @@ function setError(msg) {
 }
 mid.oninput = () => { setError(''); showName(); };
 mid.onblur = () => { if (mid.value.trim()) setError(checkMaster()); };
+
+// Says what is still missing for a live seller. Returns true if anything is.
+function needBoth(when) {
+  $('src-msg').replaceChildren(); $('fc-msg').replaceChildren();
+  if (!sources.length) $('src-msg').append(el('div', 'err', `Add at least one source ${when}.`));
+  if (!stores.length) $('fc-msg').append(el('div', 'err', `Add at least one Store ID ${when}.`));
+  return !sources.length || !stores.length;
+}
+
+function renderSources() {
+  const left = SOURCES.filter(x => !sources.includes(x));
+  $('src-pick').replaceChildren(new Option(left.length ? 'Select a source' : 'All sources are added', ''), ...left.map(x => new Option(x, x)));
+  $('src-pick').disabled = $('src-add').disabled = !left.length;
+  $('src-list').replaceChildren(...sources.map(x => {
+    const li = el('li', '', x), b = el('button', 'link red', 'Remove');
+    b.type = 'button'; b.setAttribute('aria-label', 'Remove ' + x);
+    b.onclick = () => { sources = sources.filter(y => y !== x); renderSources(); $('src-pick').focus(); };
+    li.append(b); return li;
+  }));
+}
+function addSource() {
+  const x = $('src-pick').value;
+  $('src-msg').replaceChildren();
+  if (x) { sources.push(x); renderSources(); }
+  return !!x;
+}
+$('src-add').onclick = () => { if (!addSource()) $('src-msg').append(el('div', 'err', 'Select a source first.')); $('src-pick').focus(); };
 
 function renderStores() {
   const q = $('fc-filter').value.trim().toLowerCase();
@@ -597,8 +603,10 @@ mf.onsubmit = e => {
   const m = checkMaster(); setError(m);
   if (m) { mid.focus(); return; }
   if ($('fc-input').value.trim() && !addStores()) { $('fc-msg').scrollIntoView({ block:'center' }); return; }
+  addSource(); // a source picked but not added yet
   const fcId = known(mid.value.trim()).fcId, old = editId && seller(editId);
-  if (old) old.stores = stores; else ms.unshift({ fcId, stores, live:false });
+  if (old?.live && needBoth('or pause this seller first')) return;
+  if (old) Object.assign(old, { sources, stores }); else ms.unshift({ fcId, sources, stores, live:false });
   clearFilters();
   $('editor').close(); save();
   toast(fcId + (old ? ' updated.' : ' added. Press Go Live when it is ready.'));
@@ -608,7 +616,7 @@ $('ms-page').addEventListener('click', async e => {
   const b = e.target.closest('[data-ms]'); if (!b) return;
   const s = b.dataset.id && seller(b.dataset.id), act = b.dataset.ms;
   if (act === 'live') return toggleLive(s);
-  if (act !== 'delete') return openEditor(s, act === 'stores');
+  if (act !== 'delete') return openEditor(s, { stores:'fc-input', sources:'src-pick' }[act]);
   const n = s.stores.length;
   if (!await ask(`Delete ${s.fcId} as a master seller?`, (n && s.live ? `${plural(n, 'store')} under it will go back to being invoiced with ${n === 1 ? 'its' : 'their'} own details. ` : '') + 'The FC itself stays in FC Details. This cannot be undone.', 'Delete', true)) return;
   ms = ms.filter(x => x !== s); save();
@@ -711,18 +719,22 @@ function planUpload(rows, mode) {
   const err = (n, msg) => errors.push({ n, msg });
   rows = rows.filter(r => r.cells.some(c => c?.trim()));
   if (!rows.length) return { errors:[{ msg:'The file is empty.' }] };
-  const heads = Array.from(rows[0].cells, key), at = HEAD.map(h => heads.findIndex(x => x === key(h) || x === key(h) + 's'));
-  HEAD.forEach((h, i) => { if (at[i] < 0) err(0, `The "${h}" column is missing. Use the same column names as the sample file.`); });
+  const heads = Array.from(rows[0].cells, key), at = HEAD.map(h => heads.findIndex(x => x.replace(/s$/, '') === key(h).replace(/s$/, '')));
+  HEAD.forEach((h, i) => { if (at[i] < 0 && h !== 'Sources') err(0, `The "${h}" column is missing. Use the same column names as the sample file.`); });
   if (errors.length) return { errors };
   for (const { n, cells } of rows.slice(1)) {
-    const [master, list] = at.map(i => (cells[i] || '').trim());
+    const [master, list, from] = at.map(i => (cells[i] || '').trim());
     if (!master) { err(n, 'Enter the Master FC ID.'); continue; }
     let g = groups.get(master.toLowerCase());
     if (!g) {
-      groups.set(master.toLowerCase(), g = { fcId:known(master)?.fcId || master, stores:[], old:seller(master) });
+      groups.set(master.toLowerCase(), g = { fcId:known(master)?.fcId || master, stores:[], sources:[], old:seller(master) });
       if (!known(master)) err(n, `${master} is not in FC Details.`);
       else if (mode === 'create' && g.old) err(n, `${g.fcId} is already a master seller. Use Update Sellers to change it.`);
       else if (mode === 'update' && !g.old) err(n, `${g.fcId} is not a master seller yet. Use Create Sellers to add it.`);
+    }
+    for (const raw of from.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean)) {
+      const x = SOURCES.find(y => same(y, raw));
+      if (!x) err(n, `${raw} is not a source in FCM.`); else if (!g.sources.includes(x)) g.sources.push(x);
     }
     for (const raw of splitIds(list)) {
       const id = raw.toLowerCase(), other = seen.get(id);
@@ -734,16 +746,20 @@ function planUpload(rows, mode) {
   }
   if (!groups.size && !errors.length) err(0, 'The file has column names but no rows.');
   for (const g of groups.values()) {
-    g.added = g.stores.filter(f => !g.old?.stores.includes(f));
-    g.missing = g.old && g.stores.length ? g.old.stores.filter(f => !g.stores.includes(f)) : [];
+    // added / missing = stores, plus / minus = sources
+    const diff = k => [g[k].filter(x => !g.old?.[k].includes(x)), g.old && g[k].length ? g.old[k].filter(x => !g[k].includes(x)) : []];
+    [g.added, g.missing] = diff('stores'); [g.plus, g.minus] = diff('sources');
   }
   return { errors, groups:[...groups.values()] };
 }
 
 function applyUpload(groups, removeMissing) {
   for (const g of [...groups].reverse()) {
-    if (!g.old) ms.unshift({ fcId:g.fcId, stores:g.added, live:false });
-    else g.old.stores = [...g.old.stores.filter(f => !removeMissing || !g.missing.includes(f)), ...g.added];
+    if (!g.old) ms.unshift({ fcId:g.fcId, sources:g.plus, stores:g.added, live:false });
+    else {
+      g.old.stores = [...g.old.stores.filter(f => !removeMissing || !g.missing.includes(f)), ...g.added];
+      g.old.sources = [...g.old.sources.filter(x => !removeMissing || !g.minus.includes(x)), ...g.plus];
+    }
   }
   clearFilters(); save();
 }
@@ -761,12 +777,12 @@ function showUpload(fileName, mode, { errors, groups }) {
     go.textContent = 'Close'; go.onclick = () => $('bulk').close();
   } else {
     const word = mode === 'create' ? 'Create' : 'Update', title = plural(groups.length, 'Seller');
-    const missing = groups.flatMap(g => g.missing), box = el('input'); box.type = 'checkbox';
-    const touched = () => groups.filter(g => !g.old || g.added.length || (box.checked && g.missing.length));
+    const missing = groups.flatMap(g => [...g.missing, ...g.minus]), box = el('input'); box.type = 'checkbox';
+    const touched = () => groups.filter(g => !g.old || g.added.length || g.plus.length || (box.checked && (g.missing.length || g.minus.length)));
     $('b-title').textContent = 'Check before you ' + word.toLowerCase();
     body.append(el('p', '', `${fileName} has ${title.toLowerCase()}. Nothing is saved until you press the button below.${mode === 'create' ? ' New sellers are not live until you press Go Live.' : groups.some(g => g.old.live) ? ' Changes to live sellers apply to orders packed from now on.' : ''}`));
     if (missing.length) {
-      const l = el('label'); l.append(box, el('span', '', `Also remove ${plural(missing.length, 'store')} not in this file: ${some(missing)}`)); body.append(l);
+      const l = el('label'); l.append(box, el('span', '', `Also remove what is not in this file: ${some(missing)}`)); body.append(l);
     }
     body.append(ul);
     const draw = () => {
@@ -774,8 +790,10 @@ function showUpload(fileName, mode, { errors, groups }) {
         const li = el('li'), line = t => li.append(el('div', 'sub', t));
         li.append(el('strong', '', g.fcId + (g.old?.live ? ' (live)' : '')));
         if (!g.old) line(known(g.fcId).name);
+        if (g.plus.length) line(`Adds ${plural(g.plus.length, 'source')}: ${some(g.plus)}`);
         if (g.added.length) line(`Adds ${plural(g.added.length, 'store')}: ${some(g.added)}`);
         if (box.checked && g.missing.length) line(`Removes ${plural(g.missing.length, 'store')}: ${some(g.missing)}`);
+        if (box.checked && g.minus.length) line(`Removes ${plural(g.minus.length, 'source')}: ${some(g.minus)}`);
         if (!touched().includes(g)) line('No changes');
         return li;
       }));
@@ -810,7 +828,6 @@ for (const b of document.querySelectorAll('[data-bulk]')) b.onclick = async () =
 };
 
 render(FCS);
-renderSources();
 renderSellers();
 route();
 </script>
