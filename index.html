@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FCM - FC Details</title>
+<style>
+  :root { --red:#b90000; --blue:#428bca; --blue-dark:#3071a9; --line:#ddd; --nav:160px; --top:51px; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:#f7f7f7; color:#333; font:14px/20px "Helvetica Neue",Helvetica,Arial,sans-serif; }
+  button, input, select { font:inherit; }
+  :focus-visible { outline:2px solid #1b6ec2; outline-offset:2px; }
+
+  header { position:fixed; inset:0 0 auto; z-index:10; height:var(--top); padding:0 15px; background:#fff;
+    display:flex; align-items:center; justify-content:space-between; color:var(--red); font-weight:700;
+    border-top:1px solid #ddd; box-shadow:0 2px 12px rgba(0,0,0,.18); }
+  .logo { font-size:18px; }
+  .user { display:flex; align-items:center; gap:15px; }
+  .logout { display:flex; align-items:center; gap:4px; padding:0; border:0; background:none; color:inherit; font-weight:700; cursor:pointer; }
+
+  nav { position:fixed; top:var(--top); bottom:0; left:0; width:var(--nav); overflow-y:auto; background:var(--red); }
+  nav a { display:block; padding:15px 10px; color:#fff; font-weight:700; text-transform:uppercase; text-decoration:none;
+    border-bottom:1px solid rgba(255,255,255,.45); }
+  nav a:hover { background:#a30000; }
+  nav a[aria-current] { background:#8f0000; }
+  nav a:focus-visible { outline-color:#fff; outline-offset:-3px; }
+
+  main { margin-left:var(--nav); padding:calc(var(--top) + 21px) 0 40px 15px; }
+  .title { display:flex; align-items:center; justify-content:space-between; min-height:51px; padding:0 20px 12px 0; border-bottom:1px solid var(--line); }
+  h1 { margin:0; font-size:20px; line-height:26px; }
+  h2 { margin:32px 0 6px; font-size:12px; letter-spacing:.6px; color:#666; text-transform:uppercase; }
+  .panel { background:#fafafa; border:1px solid var(--line); border-radius:5px; padding:12px 16px; }
+
+  .btn { min-height:36px; padding:6px 12px; border:1px solid #357ebd; border-radius:4px; background:var(--blue); color:#fff; white-space:nowrap; cursor:pointer; }
+  .btn:hover { background:var(--blue-dark); }
+  .btn.plain { background:#fff; border-color:#ccc; color:#333; }
+  .btn.plain:hover { background:#ebebeb; }
+  .btn.big { padding:8px 23px; }
+
+  .tools { margin-top:12px; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; }
+  .row + .row { margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+  .row input[type=file] { width:188px; }
+  .ids { width:210px; height:36px; padding:6px 12px; border:1px solid #ccc; border-radius:4px; background:#fff; }
+  ::placeholder { color:#999; opacity:1; }
+
+  .filters { display:grid; grid-template-columns:repeat(5,minmax(0,200px)); gap:28px 12px; align-items:end; padding:34px 16px 14px; }
+  .filters select { width:100%; height:32px; padding:0 24px 0 2px; border:0; border-bottom:1px solid #ccc; border-radius:0; color:#333; appearance:none;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23999'/%3E%3C/svg%3E") no-repeat right 8px center; }
+  .filters select.empty { color:#999; }
+  .actions { display:flex; gap:12px; }
+  .actions .btn { width:90px; min-height:38px; }
+
+  .table { margin-top:30px; overflow-x:auto; }
+  table { width:100%; min-width:1290px; border-collapse:separate; border-spacing:0; background:#fff; color:#000; }
+  th, td { padding:10px 12px; text-align:left; white-space:nowrap; border-right:1px solid var(--line); border-bottom:1px solid var(--line); }
+  th { background:var(--red); color:#fff; }
+  td { height:52px; }
+  tbody tr:nth-child(even) td { background:#e9e7e8; }
+  tbody td { background:#fff; }
+  tbody tr:hover td, tbody tr:nth-child(even):hover td { background:#e7f0fe; }
+  th:nth-child(2) { width:36%; }
+  th:last-child, td:last-child { position:sticky; right:0; width:123px; text-align:center; box-shadow:-3px 0 5px rgba(0,0,0,.12); }
+  td .btn { min-height:31px; padding:4px 10px; }
+  .none { padding:28px; background:#fff; text-align:center; color:#666; }
+
+  .blank { margin:20px 20px 0 0; padding:48px 20px; text-align:center; color:#666; }
+  #toast { position:fixed; right:20px; bottom:20px; z-index:20; max-width:340px; padding:12px 16px; border-radius:4px; background:#333; color:#fff; }
+
+  /* Master sellers */
+  .btn.danger { background:var(--red); border-color:#960000; }
+  .btn.danger:hover { background:#960000; }
+  .link { padding:4px 6px; border:0; background:none; color:#2a6496; cursor:pointer; }
+  .link:hover { text-decoration:underline; }
+  .link.red { color:var(--red); }
+  .state { display:inline-block; width:58px; color:#666; }
+  .state.live { color:#2f6b31; font-weight:700; }
+  .field { width:100%; min-height:44px; padding:8px 14px; border:1px solid #bbb; border-radius:4px; background:#fff; color:#333; box-shadow:inset 0 1px 1px rgba(0,0,0,.075); }
+  .ms-table th:nth-child(2) { width:auto; }
+  .ms-table td:nth-child(7) { min-width:220px; white-space:normal; }
+  .field[readonly] { background:#eee; }
+  .ms-table th:last-child, .ms-table td:last-child { width:180px; }
+  .sub { color:#666; }
+  .chip { display:inline-block; margin:0 4px 4px 0; padding:1px 7px; border:1px solid #ccc; border-radius:3px; background:#fff; font-size:13px; }
+
+  dialog { padding:0; border:0; color:#333; background:#fff; box-shadow:0 4px 30px rgba(0,0,0,.35); }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  #editor, #bulk { width:min(985px,calc(100vw - 32px)); max-width:none; max-height:none; margin:auto; border-radius:6px; overflow:hidden; }
+  #editor form, #bulk > div { display:flex; flex-direction:column; max-height:calc(100dvh - 60px); }
+  .d-head { display:flex; align-items:flex-start; justify-content:space-between; padding:12px 12px 12px 26px; border-bottom:1px solid #e5e5e5; }
+  .d-head h2 { margin:8px 0 4px; font-size:18px; line-height:24px; letter-spacing:0; text-transform:none; color:#333; overflow-wrap:anywhere; }
+  .x { width:32px; height:32px; margin-top:-6px; padding:0; border:0; background:none; color:#888; font-size:28px; line-height:1; cursor:pointer; }
+  .x:hover { color:#333; }
+  .d-body { flex:1; min-height:0; overflow-y:auto; padding:28px 26px 12px; }
+  .d-foot { padding:15px; border-top:1px solid #ccc; text-align:center; }
+  .d-foot .btn { min-width:153px; min-height:46px; background:var(--blue-dark); border-color:#285e8e; }
+  .d-foot .btn:hover { background:#285e8e; }
+  .f { display:grid; grid-template-columns:250px minmax(0,503px); column-gap:12px; margin-bottom:20px; }
+  .f > * { grid-column:2; }
+  .f > label { grid-column:1; padding-top:12px; }
+  .btn:disabled { opacity:.4; cursor:not-allowed; }
+  .btn:disabled:hover { background:var(--blue); }
+  #bulk .d-body { padding-top:18px; }
+  #bulk .d-body p { margin:0 0 12px; }
+  #bulk ul { margin:0 0 14px; padding:0; list-style:none; border:1px solid var(--line); border-radius:4px; }
+  #bulk li { padding:9px 12px; overflow-wrap:anywhere; }
+  #bulk li + li { border-top:1px solid var(--line); }
+  #bulk .notice { margin:0 0 14px; overflow-wrap:anywhere; }
+  #bulk label { display:flex; gap:8px; align-items:flex-start; margin-bottom:14px; }
+  .req { color:#e00; }
+  #ed-live { margin:0 0 20px; }
+  .f textarea { font:inherit; resize:vertical; display:block; }
+  .f [aria-invalid=true] { border-color:var(--red); }
+  .hint { margin-top:3px; font-size:13px; color:#666; }
+  .err { margin-top:3px; font-size:13px; color:var(--red); }
+  .add { display:flex; gap:8px; }
+  .notice { margin-top:8px; padding:8px 10px; border:1px solid #e0c98a; border-radius:4px; background:#fdf6e3; }
+  .notice div { display:flex; align-items:center; justify-content:space-between; gap:8px; overflow-wrap:anywhere; }
+  #fc-filter { margin-top:12px; }
+  #fc-list { margin:12px 0 0; padding:0; list-style:none; border:1px solid var(--line); border-radius:4px; }
+  #fc-list li { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 6px 7px 12px; overflow-wrap:anywhere; }
+  #fc-list li + li { border-top:1px solid var(--line); }
+  #fc-list .sub { font-size:13px; }
+  #confirm { width:min(440px,calc(100vw - 32px)); margin:auto; border-radius:5px; padding:20px; }
+  #confirm h2 { margin:0 0 8px; font-size:18px; line-height:24px; letter-spacing:0; text-transform:none; color:#333; overflow-wrap:anywhere; }
+  #confirm p { margin:0 0 20px; }
+  #confirm div { display:flex; justify-content:flex-end; gap:8px; }
+
+  @media (max-width:760px) { .f { grid-template-columns:minmax(0,1fr); } .f > *, .f > label { grid-column:1; } .f > label { padding:0 0 4px; } }
+  @media (max-width:900px) { .filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .row { justify-content:flex-start; } }
+  @media (max-width:600px) {
+    :root { --nav:120px; }
+    nav a { font-size:11px; line-height:16px; overflow-wrap:anywhere; }
+    .hello { display:none; }
+    .filters { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">FCM</span>
+  <div class="user">
+    <span class="hello">Hello user@example.com</span>
+    <button class="logout" data-todo="Logout">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 1v6M4.5 3.2a6 6 0 1 0 7 0"/></svg>
+      LOGOUT
+    </button>
+  </div>
+</header>
+
+<nav aria-label="Main" id="nav"></nav>
+
+<main>
+  <section id="fc-page">
+    <div class="title"><h1>FC Details</h1><button class="btn big" data-todo="Create New">Create New</button></div>
+
+    <div class="panel tools">
+      <div class="row">
+        <input type="file" accept=".xlsx,.xls,.csv" aria-label="File to update FCs">
+        <button class="btn" data-todo="Update FCs">Update FCs</button>
+        <input type="file" accept=".xlsx,.xls,.csv" aria-label="File to create FCs">
+        <button class="btn" data-todo="Create FCs">Create FCs</button>
+        <button class="btn plain" data-todo="Download Sample Excel">Download Sample Excel to Create FCs</button>
+      </div>
+      <div class="row">
+        <input class="ids" id="ids" placeholder="IDs (comma separated)" aria-label="IDs, comma separated">
+        <button class="btn" data-download="fcId">Download By Fc Ids</button>
+        <button class="btn" data-download="sapId">Download By Sap Ids</button>
+        <button class="btn plain" data-download="all">Download All</button>
+      </div>
+    </div>
+
+    <h2>Filter Options</h2>
+    <form class="panel filters" id="filters">
+      <div class="actions"><button class="btn">Apply</button><button class="btn" type="reset">Clear</button></div>
+    </form>
+
+    <div class="table" tabindex="0" role="region" aria-label="FC list">
+      <table>
+        <thead><tr><th>Brand Store ID</th><th>Fc Name</th><th>Sap ID</th><th>Fc Id</th><th>Business Entity</th><th>Hyperlocal Enabled</th><th>Hyperlocal Ordering</th><th>View / Edit</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="none" id="none" hidden>No FCs match these filters.</div>
+  </section>
+
+  <section id="ms-page" hidden>
+    <div class="title"><h1>Master Seller Configuration</h1><button class="btn big" data-ms="add">Create New</button></div>
+
+    <div class="panel tools">
+      <div class="row">
+        <input type="file" id="up-update" accept=".xlsx,.csv" aria-label="File to update sellers">
+        <button class="btn" data-bulk="update">Update Sellers</button>
+        <input type="file" id="up-create" accept=".xlsx,.csv" aria-label="File to create sellers">
+        <button class="btn" data-bulk="create">Create Sellers</button>
+        <button class="btn plain" id="ms-sample">Download Sample Excel to Create Sellers</button>
+      </div>
+      <div class="row">
+        <input class="ids" id="ms-ids" placeholder="Seller IDs (comma separated)" aria-label="Seller IDs, comma separated">
+        <button class="btn" id="ms-dl-ids">Download By Seller Ids</button>
+        <button class="btn plain" id="ms-dl-all">Download All</button>
+      </div>
+    </div>
+
+    <h2>Filter Options</h2>
+    <form class="panel filters" id="ms-filters">
+      <div class="actions"><button class="btn">Apply</button><button class="btn" type="reset">Clear</button></div>
+    </form>
+
+    <div class="table ms-table" id="ms-table" tabindex="0" role="region" aria-label="Master sellers">
+      <table>
+        <thead><tr><th>Seller ID</th><th>Master Seller Name</th><th>Status</th><th>GST</th><th>Return FC ID</th><th>RTO FC ID</th><th>FC IDs</th><th>Street No</th><th>Street Name</th><th>Display Name</th><th>Post Code</th><th>Town</th><th>City</th><th>State</th><th>Country</th><th>State Code</th><th>View / Edit</th></tr></thead>
+        <tbody id="ms-rows"></tbody>
+      </table>
+    </div>
+    <div class="none" id="ms-none" hidden>No master sellers match these filters.</div>
+  </section>
+
+  <section id="other-page" hidden>
+    <div class="title"><h1 id="other-title"></h1></div>
+    <div class="panel blank">This screen has not been designed yet.</div>
+  </section>
+</main>
+<dialog id="editor" aria-labelledby="ed-title">
+  <form id="ms-form" novalidate autocomplete="off">
+    <div class="d-head"><h2 id="ed-title"></h2><button type="button" class="x" id="ed-close" aria-label="Close">&times;</button></div>
+    <div class="d-body">
+      <div class="notice" id="ed-live">This seller is live. Changes apply to new orders as soon as you save.</div>
+      <div class="f"><label for="m-name">Master Seller Name <span class="req" aria-hidden="true">*</span></label><input class="field" id="m-name" name="name" required></div>
+      <div class="f"><label for="m-streetNo">Street No <span class="req" aria-hidden="true">*</span></label><input class="field" id="m-streetNo" name="streetNo" required></div>
+      <div class="f"><label for="m-streetName">Street Name</label><input class="field" id="m-streetName" name="streetName"></div>
+      <div class="f"><label for="m-displayName">Display Name</label><input class="field" id="m-displayName" name="displayName" placeholder="Same as Master Seller Name if left blank"></div>
+      <div class="f"><label for="m-pincode">Post Code <span class="req" aria-hidden="true">*</span></label><input class="field" id="m-pincode" name="pincode" inputmode="numeric" maxlength="6" required></div>
+      <div class="f"><label for="m-town">Town</label><input class="field" id="m-town" name="town"></div>
+      <div class="f"><label for="m-city">City <span class="req" aria-hidden="true">*</span></label><input class="field" id="m-city" name="city" required></div>
+      <div class="f"><label for="m-state">State <span class="req" aria-hidden="true">*</span></label><select class="field" id="m-state" name="state" required><option value="">-- Select --</option></select></div>
+      <div class="f"><label for="m-country">Country</label><input class="field" id="m-country" name="country" readonly></div>
+      <div class="f"><label for="m-stateCode">State Code</label><input class="field" id="m-stateCode" name="stateCode" readonly placeholder="Filled in from the State"></div>
+      <div class="f"><label for="m-gst">GST <span class="req" aria-hidden="true">*</span></label><input class="field" id="m-gst" name="gst" maxlength="15" style="text-transform:uppercase" required></div>
+      <div class="f"><label for="m-returnFc">Return FC ID <span class="req" aria-hidden="true">*</span></label><input class="field" id="m-returnFc" name="returnFc" list="fc-options" required></div>
+      <div class="f"><label for="m-rtoFc">RTO FC ID <span class="req" aria-hidden="true">*</span></label><input class="field" id="m-rtoFc" name="rtoFc" list="fc-options" required></div>
+      <div class="f">
+        <label for="fc-input">FC IDs (<span id="fc-count">0</span>)</label>
+        <div class="add"><input class="field" id="fc-input" list="fc-options" placeholder="FC IDs (comma separated)"><button type="button" class="btn big" id="fc-add">Add ID</button></div>
+        <div id="fc-msg" role="status"></div>
+        <input class="field" type="search" id="fc-filter" placeholder="Find in this list" aria-label="Find in this list" hidden>
+        <ul id="fc-list" hidden></ul>
+      </div>
+    </div>
+    <div class="d-foot"><button class="btn" id="ed-save"></button></div>
+  </form>
+  <datalist id="fc-options"></datalist>
+</dialog>
+
+<dialog id="bulk" aria-labelledby="b-title">
+  <div>
+    <div class="d-head"><h2 id="b-title"></h2><button type="button" class="x" id="b-close" aria-label="Close">&times;</button></div>
+    <div class="d-body" id="b-body" tabindex="0"></div>
+    <div class="d-foot"><button class="btn" id="b-go"></button></div>
+  </div>
+</dialog>
+
+<dialog id="confirm" aria-labelledby="c-title" aria-describedby="c-text">
+  <h2 id="c-title"></h2><p id="c-text"></p>
+  <div><button class="btn plain" id="c-no">Cancel</button><button class="btn" id="c-yes"></button></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const MENU = ['Store Details', 'Pickfail Time Configuration', 'Brand Mapping', 'Franchisees', 'Brand Attributes',
+  'Payment Option Configuration', 'Cluster', 'Store Devices', 'Excluded Brands', 'FC Group', 'GSP Credentials',
+  'Master Seller Configuration'];
+
+// Sample rows. Replace with API data.
+const FCS = [
+  { storeId:'101', name:'SAMPLE STORE 1 [Madurai]', sapId:'101', fcId:'Sample_101', entity:'', enabled:'False', ordering:'False', city:'Madurai' },
+  { storeId:'102', name:'SAMPLE STORE 2 [Jaipur]', sapId:'102', fcId:'Sample_102', entity:'', enabled:'False', ordering:'False', city:'Jaipur' },
+  { storeId:'103', name:'SAMPLE STORE 3 [Hyderabad]', sapId:'103', fcId:'Sample_103', entity:'', enabled:'False', ordering:'False', city:'Hyderabad' },
+];
+const COLS = ['storeId', 'name', 'sapId', 'fcId', 'entity', 'enabled', 'ordering'];
+const FILTERS = [['Entity','entity'], ['FC ID','fcId'], ['FC Name','name'], ['Brands','brand'], ['Franchisee','franchisee'],
+  ['City','city'], ['State','state'], ['Fc Group Name','group']];
+
+const $ = id => document.getElementById(id);
+const slug = s => s.toLowerCase().replace(/ /g, '-');
+
+let timer;
+function toast(msg) {
+  $('toast').textContent = msg; $('toast').hidden = false;
+  clearTimeout(timer); timer = setTimeout(() => $('toast').hidden = true, 3500);
+}
+
+// Left panel
+for (const label of MENU) {
+  const a = document.createElement('a');
+  a.href = '#' + slug(label); a.textContent = label;
+  $('nav').append(a);
+}
+function route() {
+  const label = MENU.find(m => '#' + slug(m) === location.hash) || MENU[0];
+  const home = label === MENU[0];
+  $('fc-page').hidden = !home; $('ms-page').hidden = label !== 'Master Seller Configuration';
+  $('other-page').hidden = home || !$('ms-page').hidden;
+  $('other-title').textContent = label;
+  document.title = 'FCM - ' + (home ? 'FC Details' : label);
+  for (const a of $('nav').children) {
+    if (a.textContent === label) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+
+// Filters
+const form = $('filters');
+for (const [label, key] of FILTERS) {
+  const s = document.createElement('select');
+  s.name = key; s.className = 'empty'; s.setAttribute('aria-label', label);
+  s.add(new Option(label, ''));
+  for (const v of new Set(FCS.map(f => f[key]).filter(Boolean))) s.add(new Option(v, v));
+  s.onchange = () => s.classList.toggle('empty', !s.value);
+  form.insertBefore(s, form.lastElementChild);
+}
+form.onsubmit = e => {
+  e.preventDefault();
+  const active = [...new FormData(form)].filter(([, v]) => v);
+  render(FCS.filter(f => active.every(([k, v]) => f[k] === v)));
+};
+form.onreset = () => { form.querySelectorAll('select').forEach(s => s.classList.add('empty')); render(FCS); };
+
+function render(list) {
+  $('rows').replaceChildren(...list.map(f => {
+    const tr = document.createElement('tr');
+    for (const c of COLS) tr.insertCell().textContent = f[c];
+    const b = document.createElement('button');
+    b.className = 'btn'; b.textContent = 'VIEW / EDIT'; b.dataset.todo = 'View / Edit for ' + f.fcId;
+    b.setAttribute('aria-label', 'View / Edit ' + f.fcId);
+    tr.insertCell().append(b);
+    return tr;
+  }));
+  $('none').hidden = list.length > 0;
+}
+
+// Downloads and buttons that need a backend
+function saveBlob(name, blob) {
+  const url = URL.createObjectURL(blob);
+  Object.assign(document.createElement('a'), { href:url, download:name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function saveCsv(name, rows) {
+  const csv = rows.map(r => r.map(v => `"${v.replace(/"/g, '""')}"`).join(',')).join('\n');
+  saveBlob(name, new Blob([csv], { type:'text/csv' }));
+}
+function download(key) {
+  let list = FCS;
+  if (key !== 'all') {
+    const ids = $('ids').value.split(',').map(s => s.trim()).filter(Boolean);
+    if (!ids.length) { toast('Enter at least one ID.'); $('ids').focus(); return; }
+    list = FCS.filter(f => ids.includes(f[key]));
+    if (!list.length) { toast('No FCs found for those IDs.'); return; }
+  }
+  saveCsv('fc-details.csv', [COLS, ...list.map(f => COLS.map(c => f[c]))]);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b?.dataset.todo) toast(b.dataset.todo + ' is not connected yet.');
+  if (b?.dataset.download) download(b.dataset.download);
+});
+
+// ---------- Master Seller Configuration ----------
+// Saved in this browser only. Replace load/save with API calls.
+const KEY = 'fcm-master-sellers';
+let ms = { sellers:[] };
+try { ms = JSON.parse(localStorage.getItem(KEY)) || ms; } catch {}
+
+const ADDRESS = [['Street No','streetNo'], ['Street Name','streetName'], ['Display Name','displayName'], ['Post Code','pincode'], ['Town','town'],
+  ['City','city'], ['State','state'], ['Country','country'], ['State Code','stateCode']];
+const FIELDS = ['name', ...ADDRESS.map(a => a[1]), 'gst', 'returnFc', 'rtoFc'];
+const OPTIONAL = ['streetName', 'displayName', 'town', 'country', 'stateCode'];
+// GST state codes. The first two digits of a GST number are the state code.
+const STATES = { 'Andaman and Nicobar Islands':'35', 'Andhra Pradesh':'37', 'Arunachal Pradesh':'12', 'Assam':'18', 'Bihar':'10', 'Chandigarh':'04',
+  'Chhattisgarh':'22', 'Dadra and Nagar Haveli and Daman and Diu':'26', 'Delhi':'07', 'Goa':'30', 'Gujarat':'24', 'Haryana':'06', 'Himachal Pradesh':'02',
+  'Jammu and Kashmir':'01', 'Jharkhand':'20', 'Karnataka':'29', 'Kerala':'32', 'Ladakh':'38', 'Lakshadweep':'31', 'Madhya Pradesh':'23',
+  'Maharashtra':'27', 'Manipur':'14', 'Meghalaya':'17', 'Mizoram':'15', 'Nagaland':'13', 'Odisha':'21', 'Puducherry':'34', 'Punjab':'03',
+  'Rajasthan':'08', 'Sikkim':'11', 'Tamil Nadu':'33', 'Telangana':'36', 'Tripura':'16', 'Uttar Pradesh':'09', 'Uttarakhand':'05', 'West Bengal':'19' };
+// A seller is used for invoicing only while it is live. New sellers start as not live.
+delete ms.enabled; // the old switch for all sellers
+// Sellers saved before these fields existed keep their old address in Street No.
+for (const s of ms.sellers) {
+  if (s.address) { s.streetNo ||= s.address; delete s.address; }
+  for (const k of FIELDS) s[k] ??= k === 'country' ? 'India' : k === 'displayName' ? s.name : '';
+}
+
+// Gives each new seller the next ID (MS001, MS002, ...). IDs are never reused, even after a delete.
+function assignIds() {
+  for (const s of ms.sellers) if (!s.sellerId) {
+    ms.lastId = (ms.lastId || 0) + 1;
+    s.sellerId = 'MS' + String(ms.lastId).padStart(3, '0');
+  }
+}
+assignIds();
+function save() { assignIds(); try { localStorage.setItem(KEY, JSON.stringify(ms)); } catch {} renderSellers(); }
+
+const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const known = id => FCS.find(f => same(f.fcId, id));
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+for (const f of FCS) $('fc-options').append(new Option(f.name, f.fcId));
+
+// Filters: a seller matches when every applied filter matches.
+const msf = $('ms-filters');
+const MS_FILTERS = [['Master Seller','name'], ['FC ID','fcs']];
+let applied = {};
+for (const [label, key] of MS_FILTERS) {
+  const s = el('select', 'empty'); s.name = key; s.setAttribute('aria-label', label);
+  s.onchange = () => s.classList.toggle('empty', !s.value);
+  msf.insertBefore(s, msf.lastElementChild);
+}
+function refreshFilters() {
+  for (const [label, key] of MS_FILTERS) {
+    const s = msf.elements[key], keep = s.value;
+    const values = [...new Set(ms.sellers.flatMap(x => x[key]))].sort();
+    s.replaceChildren(new Option(label, ''), ...values.map(v => new Option(v, v)));
+    s.value = values.includes(keep) ? keep : '';
+    s.classList.toggle('empty', !s.value);
+    if (!values.includes(applied[key])) delete applied[key];
+  }
+}
+function clearFilters() { applied = {}; for (const [, k] of MS_FILTERS) msf.elements[k].value = ''; }
+msf.onsubmit = e => { e.preventDefault(); applied = Object.fromEntries([...new FormData(msf)].filter(([, v]) => v)); renderSellers(); };
+msf.onreset = e => { e.preventDefault(); clearFilters(); renderSellers(); };
+
+// One row per FC ID. Downloads use the same columns as uploads, so a download can be edited and uploaded.
+const SHEET = [['Master Seller Name','name'], ...ADDRESS, ['GST','gst'], ['Return FC ID','returnFc'], ['RTO FC ID','rtoFc'], ['FC ID','fcs']];
+const LABEL = Object.fromEntries(SHEET.map(([l, k]) => [k, l]));
+const sheetRows = sellers => sellers.flatMap(s => (s.fcs.length ? s.fcs : ['']).map(f => SHEET.map(([, k]) => k === 'fcs' ? f : s[k])));
+function downloadSellers(ids) {
+  const list = ms.sellers.filter(s => !ids || ids.some(i => same(i, s.sellerId)));
+  if (!list.length) { toast(ids ? 'No master seller found for those Seller IDs.' : 'There are no master sellers to download.'); return; }
+  const rows = list.flatMap(s => sheetRows([s]).map(r => [s.sellerId, s.live ? 'Live' : 'Not live', ...r]));
+  saveBlob('master-sellers.xlsx', writeXlsx([['Seller ID', 'Status', ...SHEET.map(c => c[0])], ...rows]));
+  const lost = (ids || []).filter(i => !list.some(s => same(i, s.sellerId)));
+  if (lost.length) toast('Downloaded the rest. Not found: ' + some(lost));
+}
+$('ms-sample').onclick = () => saveBlob('sample-master-sellers.xlsx', writeXlsx([SHEET.map(c => c[0]), ...sheetRows([
+  { name:'Example Seller 1', streetNo:'12', streetName:'Example Street', displayName:'Example Seller 1 [Madurai]', pincode:'625001', town:'Example Town', city:'Madurai', state:'Tamil Nadu', country:'India', stateCode:'33', gst:'33AAAAA0000A1Z5', returnFc:'Example_FC_1', rtoFc:'Example_FC_1', fcs:['Example_FC_1', 'Example_FC_2'] },
+  { name:'Example Seller 2', streetNo:'34', streetName:'Example Road', displayName:'Example Seller 2 [Jaipur]', pincode:'302001', town:'Example Town', city:'Jaipur', state:'Rajasthan', country:'India', stateCode:'08', gst:'08AAAAA0000A1Z5', returnFc:'Example_FC_3', rtoFc:'Example_FC_3', fcs:['Example_FC_3'] },
+])]));
+$('ms-dl-all').onclick = () => downloadSellers();
+$('ms-dl-ids').onclick = () => {
+  const ids = $('ms-ids').value.split(/[\s,;]+/).filter(Boolean);
+  if (!ids.length) { toast('Enter at least one Seller ID.'); $('ms-ids').focus(); return; }
+  downloadSellers(ids);
+};
+
+function renderSellers() {
+  refreshFilters();
+  const list = ms.sellers.filter(s => Object.entries(applied).every(([k, v]) => [].concat(s[k]).includes(v)));
+  $('ms-none').hidden = !ms.sellers.length || !!list.length;
+  $('ms-rows').replaceChildren(...list.map(s => {
+    const tr = document.createElement('tr');
+    for (const v of [s.sellerId, s.name]) tr.insertCell().textContent = v;
+    const go = el('button', s.live ? 'btn plain' : 'btn', s.live ? 'Pause' : 'Go Live');
+    go.dataset.ms = 'live'; go.dataset.id = s.id; go.setAttribute('aria-label', `${go.textContent} ${s.name}`);
+    tr.insertCell().append(el('span', s.live ? 'state live' : 'state', s.live ? 'Live' : 'Not live'), go);
+    for (const v of [s.gst, s.returnFc, s.rtoFc]) tr.insertCell().textContent = v;
+    const td = tr.insertCell();
+    // Show the filtered FC ID first, so it is visible among many.
+    const fcs = [...s.fcs].sort((a, b) => (b === applied.fcs) - (a === applied.fcs));
+    if (!fcs.length) { const b = el('button', 'link', 'Add FC IDs'); b.dataset.ms = 'fcs'; b.dataset.id = s.id; td.append(b); }
+    fcs.slice(0, 4).forEach(f => td.append(el('span', 'chip', f)));
+    if (fcs.length > 4) { const b = el('button', 'link', `+${fcs.length - 4} more`); b.dataset.ms = 'fcs'; b.dataset.id = s.id; td.append(b); }
+    for (const [, k] of ADDRESS) tr.insertCell().textContent = s[k];
+    const act = tr.insertCell();
+    for (const [k, t, c] of [['edit', 'VIEW / EDIT', 'btn'], ['delete', 'Delete', 'link red']]) {
+      const b = el('button', c, t); b.dataset.ms = k; b.dataset.id = s.id; b.setAttribute('aria-label', t + ' ' + s.name); act.append(b);
+    }
+    return tr;
+  }));
+}
+
+const addressLine = d => `${['streetNo', 'streetName', 'town', 'city', 'state'].map(k => d[k]).filter(Boolean).join(', ')} - ${d.pincode}`;
+function ask(title, text, yes, danger, no = 'Cancel') {
+  $('c-no').textContent = no;
+  $('c-title').textContent = title; $('c-text').textContent = text;
+  $('c-yes').textContent = yes; $('c-yes').className = 'btn' + (danger ? ' danger' : '');
+  const d = $('confirm');
+  return new Promise(done => {
+    // Answer on the click itself: the close event can arrive late in a background tab.
+    $('c-no').onclick = () => { d.close(); done(false); };
+    $('c-yes').onclick = () => { d.close(); done(true); };
+    d.onclose = () => { if (!d.open) done(false); }; // Escape key
+    d.showModal(); $('c-no').focus();
+  });
+}
+
+// What still stops a seller from going live, as { field: message }.
+function notReady(s) {
+  const out = {};
+  for (const k of FIELDS) if (!OPTIONAL.includes(k)) {
+    const m = !s[k] ? `Fill in ${LABEL[k]} before going live.` : badFormat(k, s[k]) || (k === 'gst' ? gstMismatch(s.gst, s.state) : '');
+    if (m) out[k] = m;
+  }
+  return out;
+}
+async function toggleLive(s) {
+  if (s.live) {
+    if (!await ask(`Pause ${s.name}?`, "New orders for its stores will be invoiced with each store's own details. The seller stays saved.", 'Pause', true)) return;
+  } else {
+    const missing = notReady(s), keys = Object.keys(missing);
+    if (keys.length) {
+      openEditor(s);
+      for (const k of keys) setError(k, missing[k]);
+      mf.elements[keys[0]].focus(); return;
+    }
+    if (!s.fcs.length) {
+      openEditor(s, true);
+      $('fc-msg').append(el('div', 'err', 'Add at least one FC ID before going live.')); return;
+    }
+    if (!await ask(`Go live with ${s.name}?`, `New orders assigned to its ${plural(s.fcs.length, 'store')} will be invoiced with GST ${s.gst}, ${addressLine(s)}.`, 'Go Live')) return;
+  }
+  s.live = !s.live; save();
+  toast(`${s.name} is ${s.live ? 'live' : 'paused'}.`);
+}
+
+// Add / edit panel. Nothing changes until Save.
+const mf = $('ms-form');
+for (const name of Object.keys(STATES)) $('m-state').add(new Option(name, name));
+$('m-state').addEventListener('change', () => {
+  $('m-stateCode').value = STATES[val('state')] || '';
+  if (val('gst')) setError('gst', check('gst'));
+});
+let editId, fcs, before;
+const val = k => mf.elements[k].value.trim();
+const snapshot = () => JSON.stringify([FIELDS.map(val), fcs, $('fc-input').value.trim()]);
+const ownerOf = (id, except) => ms.sellers.find(s => s.id !== except && s.fcs.some(f => same(f, id)));
+const owner = id => ownerOf(id, editId);
+
+function openEditor(s, toFcs) {
+  editId = s?.id; fcs = [...(s?.fcs || [])];
+  $('ed-title').textContent = s ? `Edit Master Seller Details (${s.sellerId})` : 'Add Master Seller Details';
+  $('ed-save').textContent = s ? 'Save' : 'Add';
+  $('ed-live').hidden = !s?.live;
+  for (const k of FIELDS) { mf.elements[k].value = s?.[k] || (k === 'country' ? 'India' : ''); setError(k, ''); }
+  $('fc-input').value = $('fc-filter').value = ''; $('fc-msg').replaceChildren();
+  renderFcs(); before = snapshot();
+  $('editor').showModal();
+  $(toFcs ? 'fc-input' : 'm-name').focus();
+}
+async function closeEditor() {
+  if (snapshot() !== before && !await ask('Discard your changes?', 'What you changed here has not been saved.', 'Discard', true, 'Keep editing')) return;
+  $('editor').close();
+}
+$('ed-close').onclick = closeEditor;
+$('editor').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeEditor(); } });
+
+function renderFcs() {
+  const q = $('fc-filter').value.trim().toLowerCase();
+  $('fc-count').textContent = fcs.length;
+  $('fc-filter').hidden = fcs.length <= 8;
+  $('fc-list').hidden = !fcs.length;
+  $('fc-list').replaceChildren(...fcs.filter(f => fcs.length <= 8 || f.toLowerCase().includes(q)).map(f => {
+    const li = el('li'), info = el('div');
+    info.append(el('div', '', f), el('div', 'sub', known(f)?.name || 'Not in the FC list. Check the ID.'));
+    const b = el('button', 'link red', 'Remove'); b.type = 'button'; b.setAttribute('aria-label', 'Remove ' + f);
+    b.onclick = () => { fcs = fcs.filter(x => x !== f); renderFcs(); $('fc-input').focus(); };
+    li.append(info, b); return li;
+  }));
+}
+$('fc-filter').oninput = renderFcs;
+
+// An FC can have only one master seller. IDs already under another seller are refused and stay in the box.
+// Returns false if any were refused.
+function addFcs() {
+  const ids = $('fc-input').value.split(/[\s,;]+/).filter(Boolean), taken = [], dup = [];
+  $('fc-msg').replaceChildren();
+  for (const raw of ids) {
+    const id = known(raw)?.fcId || raw;
+    if (fcs.some(f => same(f, id))) dup.push(id);
+    else if (owner(id)) { if (!taken.some(t => same(t, id))) taken.push(id); }
+    else fcs.unshift(id);
+  }
+  $('fc-input').value = taken.join(', '); $('fc-filter').value = '';
+  if (dup.length) $('fc-msg').append(el('div', 'hint', 'Already in this list: ' + [...new Set(dup)].join(', ')));
+  for (const id of taken) $('fc-msg').append(el('div', 'err', `${id} is already under ${owner(id).name}. Remove it there first.`));
+  renderFcs();
+  return !taken.length;
+}
+$('fc-add').onclick = () => { addFcs(); $('fc-input').focus(); };
+// A single-line input drops line breaks, which would join IDs copied from an Excel column.
+for (const id of ['fc-input', 'ms-ids']) $(id).addEventListener('paste', e => {
+  const t = e.clipboardData.getData('text');
+  if (!/[\r\n\t]/.test(t.trim())) return;
+  e.preventDefault();
+  const i = e.target;
+  i.setRangeText(t.trim().split(/[\r\n\t]+/).join(', '), i.selectionStart, i.selectionEnd, 'end');
+});
+$('fc-input').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addFcs(); } };
+
+function badFormat(k, v) {
+  if (k === 'pincode' && !/^[1-9]\d{5}$/.test(v)) return 'Post Code must be 6 digits.';
+  if (k === 'gst' && !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/i.test(v)) return 'Enter a valid 15-character GST number, like 33AAAAA0000A1Z5.';
+  return '';
+}
+function gstMismatch(gst, state) {
+  const code = gst.slice(0, 2), from = Object.keys(STATES).find(n => STATES[n] === code);
+  return state && code !== STATES[state] ? `GST starts with ${code}${from ? ` (${from})` : ''}, but the State is ${state} (${STATES[state]}).` : '';
+}
+function check(k) {
+  const v = val(k);
+  if (!v) return OPTIONAL.includes(k) ? '' : { name:'Enter the master seller name.', streetNo:'Enter the street no.', pincode:'Enter the post code.', city:'Enter the city.', state:'Select the state.', gst:'Enter the GST number.', returnFc:'Enter the Return FC ID.', rtoFc:'Enter the RTO FC ID.' }[k];
+  if (k === 'name' && ms.sellers.some(s => s.id !== editId && same(s.name, v))) return 'A master seller with this name already exists.';
+  return badFormat(k, v) || (k === 'gst' ? gstMismatch(v, val('state')) : '');
+}
+function setError(k, msg) {
+  const input = mf.elements[k], id = 'err-' + k;
+  $(id)?.remove();
+  input.setAttribute('aria-invalid', !!msg);
+  if (msg) { const e = el('div', 'err', msg); e.id = id; input.after(e); input.setAttribute('aria-describedby', id); }
+  else input.removeAttribute('aria-describedby');
+}
+for (const k of FIELDS) {
+  mf.elements[k].addEventListener('blur', () => { if (val(k)) setError(k, check(k)); });
+  mf.elements[k].addEventListener('input', () => setError(k, ''));
+}
+
+mf.onsubmit = e => {
+  e.preventDefault();
+  const bad = FIELDS.filter(k => { const m = check(k); setError(k, m); return m; });
+  if (bad.length) { mf.elements[bad[0]].focus(); return; }
+  if ($('fc-input').value.trim() && !addFcs()) { $('fc-msg').scrollIntoView({ block:'center' }); return; }
+  const s = Object.fromEntries(FIELDS.map(k => [k, val(k)]));
+  s.gst = s.gst.toUpperCase(); s.displayName ||= s.name; s.fcs = fcs;
+  for (const k of ['returnFc', 'rtoFc']) s[k] = known(s[k])?.fcId || s[k];
+  const old = ms.sellers.find(o => o.id === editId);
+  if (old) Object.assign(old, s); else ms.sellers.unshift({ id:'s' + Date.now(), ...s });
+  clearFilters();
+  $('editor').close(); save();
+  toast(s.name + (old ? ' updated.' : ' added. Press Go Live when it is ready.'));
+};
+
+$('ms-page').addEventListener('click', async e => {
+  const b = e.target.closest('[data-ms]'); if (!b) return;
+  const s = ms.sellers.find(x => x.id === b.dataset.id);
+  if (b.dataset.ms === 'live') return toggleLive(s);
+  if (b.dataset.ms !== 'delete') return openEditor(s, b.dataset.ms === 'fcs');
+  const n = s.fcs.length;
+  if (!await ask(`Delete ${s.name}?`, (n && s.live ? `${plural(n, 'store')} under it will go back to being invoiced with ${n === 1 ? 'its' : 'their'} own details. ` : '') + 'This cannot be undone.', 'Delete', true)) return;
+  ms.sellers = ms.sellers.filter(x => x !== s); save();
+  toast(s.name + ' deleted.');
+});
+
+// ---------- Excel files ----------
+// An .xlsx file is a zip of XML files. These read the first sheet and write a plain one, with no library.
+const XNS = 'http://schemas.openxmlformats.org/', XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const esc = v => String(v).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function writeXlsx(rows) {
+  const cell = (v, c, r) => `<c r="${String.fromCharCode(65 + c)}${r + 1}" s="${r ? 1 : 2}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+  // Every column is formatted as text, so Excel keeps IDs and codes exactly as typed.
+  return zip({
+    '[Content_Types].xml': `${XML}<Types xmlns="${XNS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+    '_rels/.rels': `${XML}<Relationships xmlns="${XNS}package/2006/relationships"><Relationship Id="rId1" Type="${XNS}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    'xl/workbook.xml': `${XML}<workbook xmlns="${XNS}spreadsheetml/2006/main" xmlns:r="${XNS}officeDocument/2006/relationships"><sheets><sheet name="Master Sellers" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels': `${XML}<Relationships xmlns="${XNS}package/2006/relationships"><Relationship Id="rId1" Type="${XNS}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${XNS}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    'xl/styles.xml': `${XML}<styleSheet xmlns="${XNS}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="49" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+    'xl/worksheets/sheet1.xml': `${XML}<worksheet xmlns="${XNS}spreadsheetml/2006/main"><cols>${rows[0].map((_, i) => `<col min="${i + 1}" max="${i + 1}" width="${/Street|Name/.test(rows[0][i]) ? 30 : 18}" style="1" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r, i) => `<row r="${i + 1}">${r.map((v, c) => cell(v, c, i)).join('')}</row>`).join('')}</sheetData></worksheet>`,
+  });
+}
+function crc32(bytes) {
+  let c = -1;
+  for (const b of bytes) { c ^= b; for (let i = 0; i < 8; i++) c = c >>> 1 ^ (c & 1 ? 0xEDB88320 : 0); }
+  return ~c >>> 0;
+}
+function zip(files) {
+  const parts = [], dir = [], enc = new TextEncoder(); let at = 0, dirSize = 0;
+  const pack = (...f) => { const v = new DataView(new ArrayBuffer(f.reduce((n, [s]) => n + s, 0))); let o = 0; for (const [s, x] of f) { s === 2 ? v.setUint16(o, x, true) : v.setUint32(o, x, true); o += s; } return new Uint8Array(v.buffer); };
+  for (const [name, text] of Object.entries(files)) {
+    const n = enc.encode(name), d = enc.encode(text);
+    const meta = [[2, 20], [2, 0x800], [2, 0], [2, 0], [2, 0x5A21], [4, crc32(d)], [4, d.length], [4, d.length], [2, n.length], [2, 0]];
+    const head = pack([4, 0x04034b50], ...meta), entry = pack([4, 0x02014b50], [2, 20], ...meta, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]);
+    parts.push(head, n, d); dir.push(entry, n);
+    at += head.length + n.length + d.length; dirSize += entry.length + n.length;
+  }
+  const count = Object.keys(files).length;
+  return new Blob([...parts, ...dir, pack([4, 0x06054b50], [2, 0], [2, 0], [2, count], [2, count], [4, dirSize], [4, at], [2, 0])],
+    { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+// Both readers return [{ n: row number in the file, cells: [text, ...] }].
+async function readXlsx(buf) {
+  const v = new DataView(buf), files = {}; let e = buf.byteLength - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw Error('not a zip');
+  let p = v.getUint32(e + 16, true);
+  for (let i = v.getUint16(e + 10, true); i--;) {
+    const n = v.getUint16(p + 28, true);
+    files[new TextDecoder().decode(new Uint8Array(buf, p + 46, n))] = { method:v.getUint16(p + 10, true), size:v.getUint32(p + 20, true), at:v.getUint32(p + 42, true) };
+    p += 46 + n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  const xml = async name => {
+    const f = files[name]; if (!f) return null;
+    const start = f.at + 30 + v.getUint16(f.at + 26, true) + v.getUint16(f.at + 28, true);
+    let data = new Blob([new Uint8Array(buf, start, f.size)]).stream();
+    if (f.method === 8) data = data.pipeThrough(new DecompressionStream('deflate-raw'));
+    return new DOMParser().parseFromString(await new Response(data).text(), 'application/xml');
+  };
+  const all = (node, tag) => node ? [...node.getElementsByTagNameNS('*', tag)] : [];
+  const text = node => all(node, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join('');
+  const id = all(await xml('xl/workbook.xml'), 'sheet')[0].getAttributeNS(XNS + 'officeDocument/2006/relationships', 'id');
+  const target = all(await xml('xl/_rels/workbook.xml.rels'), 'Relationship').find(r => r.getAttribute('Id') === id).getAttribute('Target');
+  const strings = all(await xml('xl/sharedStrings.xml'), 'si').map(text);
+  const sheet = await xml(target[0] === '/' ? target.slice(1) : 'xl/' + target);
+  let n = 0;
+  return all(sheet, 'row').map(row => {
+    n = +row.getAttribute('r') || n + 1;
+    const cells = []; let col = -1;
+    for (const c of all(row, 'c')) {
+      const ref = (c.getAttribute('r') || '').replace(/\d/g, '');
+      col = ref ? [...ref].reduce((t, ch) => t * 26 + ch.charCodeAt(0) - 64, 0) - 1 : col + 1;
+      const type = c.getAttribute('t') || 'n', raw = all(c, 'v')[0]?.textContent ?? '';
+      cells[col] = type === 's' ? strings[raw] : type === 'inlineStr' ? text(c) : type === 'n' && raw !== '' ? String(Number(raw)) : raw;
+    }
+    return { n, cells };
+  });
+}
+function readCsv(t) {
+  const rows = [[]]; let cell = '', quoted = false; t = t.replace(/^\uFEFF/, '');
+  const end = () => { rows.at(-1).push(cell); cell = ''; };
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (quoted) { if (c !== '"') cell += c; else if (t[i + 1] === '"') { cell += c; i++; } else quoted = false; }
+    else if (c === '"') quoted = true;
+    else if (c === ',') end();
+    else if (c === '\n') { end(); rows.push([]); }
+    else if (c !== '\r') cell += c;
+  }
+  end();
+  return rows.map((cells, i) => ({ n:i + 1, cells }));
+}
+
+// ---------- Bulk upload ----------
+// Checks the whole file first. If any row is wrong, nothing is saved.
+function planUpload(rows, mode) {
+  const errors = [], groups = new Map(), seen = new Map(), key = h => (h || '').toLowerCase().replace(/[^a-z]/g, '');
+  const err = (n, msg) => errors.push({ n, msg });
+  rows = rows.filter(r => r.cells.some(c => c?.trim()));
+  if (!rows.length) return { errors:[{ msg:'The file is empty.' }] };
+  const heads = Array.from(rows[0].cells, key), at = {};
+  for (const [label, k] of SHEET) {
+    at[k] = heads.findIndex(h => h === key(label) || (k === 'fcs' && h === 'fcids') || (k === 'pincode' && h === 'pincode'));
+    if (at[k] < 0 && (k === 'name' || (mode === 'create' && k !== 'fcs' && !OPTIONAL.includes(k)))) err(0, `The "${label}" column is missing. Use the same column names as the sample file.`);
+  }
+  if (errors.length) return { errors };
+  for (const { n, cells } of rows.slice(1)) {
+    const get = k => (cells[at[k]] || '').trim(), name = get('name');
+    if (!name) { err(n, 'Enter the master seller name.'); continue; }
+    let g = groups.get(name.toLowerCase());
+    if (!g) groups.set(name.toLowerCase(), g = { name, n, data:{}, from:{}, fcs:[], old:ms.sellers.find(s => same(s.name, name)) });
+    for (const k of FIELDS.slice(1)) {
+      let v = get(k); if (!v || k === 'stateCode') continue; // State Code always follows the State.
+      if (k === 'state') {
+        const state = Object.keys(STATES).find(n => same(n, v.replace(/\s*&\s*/g, ' and ').replace(/\s+/g, ' ')));
+        if (!state) { err(n, `"${v}" is not a state. Use the full name, like Tamil Nadu.`); g.data.state ??= ''; continue; }
+        v = state;
+      }
+      if (k === 'country') { if (!same(v, 'India')) err(n, 'Country must be India.'); v = 'India'; }
+      if (k === 'gst') v = v.toUpperCase();
+      if (k === 'returnFc' || k === 'rtoFc') v = known(v)?.fcId || v;
+      if (!g.data[k]) { g.data[k] = v; g.from[k] = n; const m = badFormat(k, v); if (m) err(n, m); }
+      else if (!same(g.data[k], v)) err(n, `${LABEL[k]} for ${name} is different from row ${g.from[k]}.`);
+    }
+    for (const raw of get('fcs').split(/[\s,;]+/).filter(Boolean)) {
+      const id = known(raw)?.fcId || raw, other = seen.get(id.toLowerCase());
+      if (!other) {
+        seen.set(id.toLowerCase(), g); g.fcs.push(id);
+        const owned = ownerOf(id, g.old?.id);
+        if (owned) err(n, `${id} is already under ${owned.name}. Remove it there first.`);
+      }
+      else if (other !== g) err(n, `${id} is also under ${other.name} in this file. An FC can have only one master seller.`);
+    }
+  }
+  if (!groups.size) err(0, 'The file has column names but no sellers.');
+  for (const g of groups.values()) {
+    if (mode === 'create' && g.old) err(g.n, `${g.name} already exists. Use Update Sellers to change it.`);
+    if (mode === 'update' && !g.old) err(g.n, `${g.name} does not exist. Use Create Sellers to add it.`);
+    if (mode === 'create') for (const k of FIELDS.slice(1)) if (!(k in g.data) && !OPTIONAL.includes(k)) err(g.n, `${LABEL[k]} is missing for ${g.name}.`);
+    if (g.data.state) g.data.stateCode = STATES[g.data.state];
+    const gst = g.data.gst || g.old?.gst, state = g.data.state ?? g.old?.state;
+    if ((g.data.gst || g.data.state) && gst && !badFormat('gst', gst) && gstMismatch(gst, state)) err(g.from.gst || g.from.state, gstMismatch(gst, state));
+    if (!g.old) g.data = { streetName:'', town:'', country:'India', displayName:g.name, ...g.data };
+    g.changed = Object.keys(g.data).filter(k => g.old && g.old[k] !== g.data[k]);
+    g.added = g.fcs.filter(f => !g.old?.fcs.some(x => same(x, f)));
+    g.missing = g.old && g.fcs.length ? g.old.fcs.filter(f => !seen.has(f.toLowerCase())) : [];
+  }
+  return { errors:errors.sort((a, b) => a.n - b.n), groups:[...groups.values()] };
+}
+
+function applyUpload(groups, removeMissing) {
+  for (const g of [...groups].reverse()) {
+    const s = g.old || { id:'s' + Date.now() + Math.random().toString(36).slice(2), name:g.name, fcs:[] };
+    Object.assign(s, g.data);
+    s.fcs = [...s.fcs.filter(f => !removeMissing || !g.missing.includes(f)), ...g.added];
+    if (!g.old) ms.sellers.unshift(s);
+  }
+  clearFilters(); save();
+}
+
+const some = (list, max = 10) => list.slice(0, max).join(', ') + (list.length > max ? ` and ${list.length - max} more` : '');
+function showUpload(fileName, mode, { errors, groups }) {
+  const body = $('b-body'), go = $('b-go'), ul = el('ul');
+  body.replaceChildren(); go.disabled = false;
+  if (errors.length) {
+    $('b-title').textContent = 'File not uploaded';
+    body.append(el('p', '', `Nothing was saved. Fix ${errors.length === 1 ? 'this' : `these ${errors.length} problems`} in ${fileName}, then choose the file again.`));
+    for (const e of errors.slice(0, 200)) { const li = el('li'); if (e.n) li.append(el('strong', '', `Row ${e.n}: `)); li.append(e.msg); ul.append(li); }
+    body.append(ul);
+    if (errors.length > 200) body.append(el('p', '', `Showing the first 200 of ${errors.length}.`));
+    go.textContent = 'Close'; go.onclick = () => $('bulk').close();
+  } else {
+    const word = mode === 'create' ? 'Create' : 'Update', title = plural(groups.length, 'Seller');
+    const missing = groups.flatMap(g => g.missing), box = el('input'); box.type = 'checkbox';
+    const touched = () => groups.filter(g => !g.old || g.changed.length || g.added.length || (box.checked && g.missing.length));
+    $('b-title').textContent = 'Check before you ' + word.toLowerCase();
+    body.append(el('p', '', `${fileName} has ${title.toLowerCase()}. Nothing is saved until you press the button below.${mode === 'create' ? ' New sellers are not live until you press Go Live.' : groups.some(g => g.old.live) ? ' Changes to live sellers apply to new orders straight away.' : ''}`));
+    const unknown = groups.flatMap(g => g.added).filter(f => !known(f));
+    if (unknown.length) body.append(el('div', 'notice', `Not in the FC list, please check: ${some(unknown)}`));
+    if (missing.length) {
+      const l = el('label'); l.append(box, el('span', '', `Also remove ${plural(missing.length, 'FC ID')} not in this file: ${some(missing)}`)); body.append(l);
+    }
+    body.append(ul);
+    const draw = () => {
+      ul.replaceChildren(...groups.map(g => {
+        const li = el('li'), line = t => li.append(el('div', 'sub', t));
+        li.append(el('strong', '', (g.old?.name || g.name) + (g.old?.live ? ' (live)' : '')));
+        if (!g.old) line(`${addressLine(g.data)}, GST ${g.data.gst}`);
+        for (const k of g.changed) line(`${LABEL[k]}: ${g.old[k] || '(blank)'} \u2192 ${g.data[k]}`);
+        if (g.added.length) line(`Adds ${plural(g.added.length, 'FC ID')}: ${some(g.added)}`);
+        if (box.checked && g.missing.length) line(`Removes ${plural(g.missing.length, 'FC ID')}: ${some(g.missing)}`);
+        if (!touched().includes(g)) line('No changes');
+        return li;
+      }));
+      const n = touched().length;
+      go.disabled = !n; go.textContent = n ? `${word} ${plural(n, 'Seller')}` : 'Nothing to update';
+    };
+    box.onchange = draw; draw();
+    go.onclick = () => {
+      const n = touched().length;
+      applyUpload(groups, box.checked); $('bulk').close();
+      toast(`${plural(n, 'seller')} ${mode === 'create' ? 'created' : 'updated'}.`);
+    };
+  }
+  $('bulk').showModal(); body.scrollTop = 0; $('b-close').focus();
+}
+$('b-close').onclick = () => $('bulk').close();
+
+for (const b of document.querySelectorAll('[data-bulk]')) b.onclick = async () => {
+  const mode = b.dataset.bulk, input = $('up-' + mode), file = input.files[0];
+  if (!file) { toast('Choose a file first.'); input.focus(); return; }
+  let plan;
+  if (!/\.(xlsx|csv)$/i.test(file.name)) plan = { errors:[{ msg:'Only .xlsx and .csv files work. In Excel, use Save As and pick Excel Workbook (.xlsx).' }] };
+  else if (file.size > 10e6) plan = { errors:[{ msg:'The file is larger than 10 MB. Split it into smaller files.' }] };
+  else {
+    b.disabled = true;
+    try { plan = planUpload(/csv$/i.test(file.name) ? readCsv(await file.text()) : await readXlsx(await file.arrayBuffer()), mode); }
+    catch { plan = { errors:[{ msg:'This file could not be read. Make sure it is a saved, unlocked Excel file, or start from the sample file.' }] }; }
+    b.disabled = false;
+  }
+  input.value = '';
+  showUpload(file.name, mode, plan);
+};
+
+render(FCS);
+renderSellers();
+route();
+</script>
+</body>
+</html>
