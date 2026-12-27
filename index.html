@@ -79,6 +79,11 @@
   .field { width:100%; min-height:44px; padding:8px 14px; border:1px solid #bbb; border-radius:4px; background:#fff; color:#333; box-shadow:inset 0 1px 1px rgba(0,0,0,.075); }
   .ms-table th:nth-child(2) { width:auto; }
   .ms-table td:nth-child(2) { white-space:normal; }
+  .sources { padding:15px; }
+  .sources .add { max-width:420px; margin-top:10px; }
+  #src-list { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 0; padding:0; list-style:none; }
+  #src-list:empty { display:none; }
+  #src-list li { display:flex; align-items:center; padding:2px 4px 2px 10px; border:1px solid #ccc; border-radius:3px; background:#fff; }
   #ms-ids { width:290px; max-width:100%; }
   .ms-table table { min-width:820px; }
   .ms-table td:nth-child(4) { width:45%; min-width:140px; white-space:normal; }
@@ -205,6 +210,13 @@
         <button class="btn" id="ms-dl-ids">Download By Master FC Ids</button>
         <button class="btn plain" id="ms-dl-all">Download All</button>
       </div>
+    </div>
+
+    <h2>Sources</h2>
+    <div class="panel sources">
+      <div class="hint" id="src-hint">Only orders from these sources are invoiced by a master seller. This applies to all master sellers.</div>
+      <div class="add"><select class="field" id="src-pick" aria-label="Source" aria-describedby="src-hint"></select><button class="btn" id="src-add">Add Source</button></div>
+      <ul id="src-list"></ul>
     </div>
 
     <h2>Filter Options</h2>
@@ -376,6 +388,32 @@ const splitIds = t => t.split(/[\s,;]+/).filter(Boolean);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 for (const f of FCS) $('fc-options').append(new Option(f.name, f.fcId));
 
+// Sources whose orders use master sellers ("Billing entity enabled" = True). One list for all master sellers.
+const SOURCES = ['Sample Source 1', 'Sample Source 2', 'Sample Source 3', 'Sample Source 4']; // Replace with API data.
+let sources = [];
+try { sources = JSON.parse(localStorage.getItem('fcm-sources')) || sources; } catch {}
+function setSources(list) { sources = list; try { localStorage.setItem('fcm-sources', JSON.stringify(sources)); } catch {} renderSources(); }
+function renderSources() {
+  const left = SOURCES.filter(x => !sources.includes(x));
+  $('src-pick').replaceChildren(new Option(left.length ? 'Select a source' : 'All sources are added', ''), ...left.map(x => new Option(x, x)));
+  $('src-pick').disabled = $('src-add').disabled = !left.length;
+  $('src-list').replaceChildren(...sources.map(x => {
+    const li = el('li', '', x), b = el('button', 'link red', 'Remove');
+    b.setAttribute('aria-label', 'Remove ' + x); b.onclick = () => removeSource(x);
+    li.append(b); return li;
+  }));
+}
+$('src-add').onclick = async () => {
+  const x = $('src-pick').value;
+  if (!x) { toast('Select a source first.'); $('src-pick').focus(); return; }
+  if (!await ask(`Add ${x}?`, `Orders from ${x} will be invoiced by the live master seller of the store that packs them. Stores without a live master seller keep using their own details.`, 'Add Source')) return;
+  setSources([...sources, x]); toast(x + ' added.');
+};
+async function removeSource(x) {
+  if (!await ask(`Remove ${x}?`, `Orders from ${x} will go back to being invoiced with each store's own details.`, 'Remove', true)) return;
+  setSources(sources.filter(y => y !== x)); toast(x + ' removed.');
+}
+
 // Filters: a seller matches when every applied filter matches.
 const msf = $('ms-filters');
 const MS_FILTERS = [['Master FC ID','fcId'], ['Store ID','stores']];
@@ -461,7 +499,7 @@ async function toggleLive(s) {
     }
     const f = known(s.fcId);
     if (!f?.gst || !f.state) { toast(`${s.fcId} has no GST or address in FC Details. Add it there first.`); return; }
-    if (!await ask(`Go live with ${s.fcId}?`, `Orders packed by its ${plural(s.stores.length, 'store')} will be invoiced as ${f.name}, ${f.state}, GST ${f.gst}.`, 'Go Live')) return;
+    if (!await ask(`Go live with ${s.fcId}?`, `Orders packed by its ${plural(s.stores.length, 'store')} will be invoiced as ${f.name}, ${f.state}, GST ${f.gst}. ` + (sources.length ? `Applies to: ${some(sources)}.` : 'No source is added yet, so nothing changes until you add one.'), 'Go Live')) return;
   }
   s.live = !s.live; save();
   toast(`${s.fcId} is ${s.live ? 'live' : 'paused'}.`);
@@ -772,6 +810,7 @@ for (const b of document.querySelectorAll('[data-bulk]')) b.onclick = async () =
 };
 
 render(FCS);
+renderSources();
 renderSellers();
 route();
 </script>
