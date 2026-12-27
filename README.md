@@ -2,7 +2,7 @@
 
 A clickable prototype in a single file, `index.html`. Open it in any browser; there is nothing to install.
 
-- Add, edit and delete master sellers, each with its own address, GST, Return FC ID, RTO FC ID and list of FC IDs.
+- Add, edit and delete master sellers. Each is an existing FC (Master FC ID) with a list of Store IDs; all other details are read from FC Details.
 - Create or update sellers in bulk from an Excel file.
 - Go Live or Pause each seller separately.
 

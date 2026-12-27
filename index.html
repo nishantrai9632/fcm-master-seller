@@ -78,7 +78,10 @@
   .state.live { color:#2f6b31; font-weight:700; }
   .field { width:100%; min-height:44px; padding:8px 14px; border:1px solid #bbb; border-radius:4px; background:#fff; color:#333; box-shadow:inset 0 1px 1px rgba(0,0,0,.075); }
   .ms-table th:nth-child(2) { width:auto; }
-  .ms-table td:nth-child(7) { min-width:220px; white-space:normal; }
+  .ms-table td:nth-child(2) { white-space:normal; }
+  #ms-ids { width:290px; max-width:100%; }
+  .ms-table table { min-width:820px; }
+  .ms-table td:nth-child(4) { width:45%; min-width:140px; white-space:normal; }
   .field[readonly] { background:#eee; }
   .ms-table th:last-child, .ms-table td:last-child { width:180px; }
   .sub { color:#666; }
@@ -131,6 +134,7 @@
   @media (max-width:900px) { .filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .row { justify-content:flex-start; } }
   @media (max-width:600px) {
     :root { --nav:120px; }
+    .btn { white-space:normal; }
     nav a { font-size:11px; line-height:16px; overflow-wrap:anywhere; }
     .hello { display:none; }
     .filters { grid-template-columns:1fr; }
@@ -197,8 +201,8 @@
         <button class="btn plain" id="ms-sample">Download Sample Excel to Create Sellers</button>
       </div>
       <div class="row">
-        <input class="ids" id="ms-ids" placeholder="Seller IDs (comma separated)" aria-label="Seller IDs, comma separated">
-        <button class="btn" id="ms-dl-ids">Download By Seller Ids</button>
+        <input class="ids" id="ms-ids" placeholder="Master FC IDs (comma separated)" aria-label="Master FC IDs, comma separated">
+        <button class="btn" id="ms-dl-ids">Download By Master FC Ids</button>
         <button class="btn plain" id="ms-dl-all">Download All</button>
       </div>
     </div>
@@ -210,7 +214,7 @@
 
     <div class="table ms-table" id="ms-table" tabindex="0" role="region" aria-label="Master sellers">
       <table>
-        <thead><tr><th>Seller ID</th><th>Master Seller Name</th><th>Status</th><th>GST</th><th>Return FC ID</th><th>RTO FC ID</th><th>FC IDs</th><th>Street No</th><th>Street Name</th><th>Display Name</th><th>Post Code</th><th>Town</th><th>City</th><th>State</th><th>Country</th><th>State Code</th><th>View / Edit</th></tr></thead>
+        <thead><tr><th>Master FC ID</th><th>FC Name</th><th>Status</th><th>Store IDs</th><th>View / Edit</th></tr></thead>
         <tbody id="ms-rows"></tbody>
       </table>
     </div>
@@ -226,23 +230,11 @@
   <form id="ms-form" novalidate autocomplete="off">
     <div class="d-head"><h2 id="ed-title"></h2><button type="button" class="x" id="ed-close" aria-label="Close">&times;</button></div>
     <div class="d-body">
-      <div class="notice" id="ed-live">This seller is live. Changes apply to new orders as soon as you save.</div>
-      <div class="f"><label for="m-name">Master Seller Name <span class="req" aria-hidden="true">*</span></label><input class="field" id="m-name" name="name" required></div>
-      <div class="f"><label for="m-streetNo">Street No <span class="req" aria-hidden="true">*</span></label><input class="field" id="m-streetNo" name="streetNo" required></div>
-      <div class="f"><label for="m-streetName">Street Name</label><input class="field" id="m-streetName" name="streetName"></div>
-      <div class="f"><label for="m-displayName">Display Name</label><input class="field" id="m-displayName" name="displayName" placeholder="Same as Master Seller Name if left blank"></div>
-      <div class="f"><label for="m-pincode">Post Code <span class="req" aria-hidden="true">*</span></label><input class="field" id="m-pincode" name="pincode" inputmode="numeric" maxlength="6" required></div>
-      <div class="f"><label for="m-town">Town</label><input class="field" id="m-town" name="town"></div>
-      <div class="f"><label for="m-city">City <span class="req" aria-hidden="true">*</span></label><input class="field" id="m-city" name="city" required></div>
-      <div class="f"><label for="m-state">State <span class="req" aria-hidden="true">*</span></label><select class="field" id="m-state" name="state" required><option value="">-- Select --</option></select></div>
-      <div class="f"><label for="m-country">Country</label><input class="field" id="m-country" name="country" readonly></div>
-      <div class="f"><label for="m-stateCode">State Code</label><input class="field" id="m-stateCode" name="stateCode" readonly placeholder="Filled in from the State"></div>
-      <div class="f"><label for="m-gst">GST <span class="req" aria-hidden="true">*</span></label><input class="field" id="m-gst" name="gst" maxlength="15" style="text-transform:uppercase" required></div>
-      <div class="f"><label for="m-returnFc">Return FC ID <span class="req" aria-hidden="true">*</span></label><input class="field" id="m-returnFc" name="returnFc" list="fc-options" required></div>
-      <div class="f"><label for="m-rtoFc">RTO FC ID <span class="req" aria-hidden="true">*</span></label><input class="field" id="m-rtoFc" name="rtoFc" list="fc-options" required></div>
+      <div class="notice" id="ed-live">This seller is live. Changes apply to orders packed after you save.</div>
+      <div class="f"><label for="m-fcId">Master FC ID <span class="req" aria-hidden="true">*</span></label><input class="field" id="m-fcId" name="fcId" list="fc-options" required><div class="hint" id="m-name">Name, address, GST, Return FC and RTO FC are read from FC Details.</div></div>
       <div class="f">
-        <label for="fc-input">FC IDs (<span id="fc-count">0</span>)</label>
-        <div class="add"><input class="field" id="fc-input" list="fc-options" placeholder="FC IDs (comma separated)"><button type="button" class="btn big" id="fc-add">Add ID</button></div>
+        <label for="fc-input">Store IDs (<span id="fc-count">0</span>)</label>
+        <div class="add"><input class="field" id="fc-input" list="fc-options" placeholder="Store IDs (comma separated)"><button type="button" class="btn big" id="fc-add">Add ID</button></div>
         <div id="fc-msg" role="status"></div>
         <input class="field" type="search" id="fc-filter" placeholder="Find in this list" aria-label="Find in this list" hidden>
         <ul id="fc-list" hidden></ul>
@@ -274,10 +266,10 @@ const MENU = ['Store Details', 'Pickfail Time Configuration', 'Brand Mapping', '
 
 // Sample rows. Replace with API data.
 const FCS = [
-  { storeId:'101', name:'SAMPLE STORE 1 [Madurai]', sapId:'101', fcId:'Sample_101', entity:'', enabled:'False', ordering:'False', city:'Madurai' },
-  { storeId:'102', name:'SAMPLE STORE 2 [Jaipur]', sapId:'102', fcId:'Sample_102', entity:'', enabled:'False', ordering:'False', city:'Jaipur' },
-  { storeId:'103', name:'SAMPLE STORE 3 [Hyderabad]', sapId:'103', fcId:'Sample_103', entity:'', enabled:'False', ordering:'False', city:'Hyderabad' },
-];
+  ['101', 'SAMPLE STORE 1', 'Madurai', 'Tamil Nadu', '33AAAAA0000A1Z5'], ['102', 'SAMPLE STORE 2', 'Jaipur', 'Rajasthan', '08AAAAA0000A1Z5'],
+  ['103', 'SAMPLE STORE 3', 'Hyderabad', 'Telangana', '36AAAAA0000A1Z5'], ['104', 'SAMPLE STORE 4', 'Mumbai', 'Maharashtra', '27AAAAA0000A1Z5'],
+  ['201', 'SAMPLE MASTER 1', 'Bangalore', 'Karnataka', '29BBBBB0000B1Z5'], ['202', 'SAMPLE MASTER 2', 'Mumbai', 'Maharashtra', '27BBBBB0000B1Z5'],
+].map(([id, name, city, state, gst]) => ({ storeId:id, name:`${name} [${city}]`, sapId:id, fcId:'Sample_' + id, entity:'', enabled:'False', ordering:'False', city, state, gst }));
 const COLS = ['storeId', 'name', 'sapId', 'fcId', 'entity', 'enabled', 'ordering'];
 const FILTERS = [['Entity','entity'], ['FC ID','fcId'], ['FC Name','name'], ['Brands','brand'], ['Franchisee','franchisee'],
   ['City','city'], ['State','state'], ['Fc Group Name','group']];
@@ -368,48 +360,25 @@ document.addEventListener('click', e => {
 });
 
 // ---------- Master Seller Configuration ----------
+// A master seller is an existing FC (fcId) plus the stores it invoices for. Everything else is read from FC Details.
 // Saved in this browser only. Replace load/save with API calls.
-const KEY = 'fcm-master-sellers';
-let ms = { sellers:[] };
+const KEY = 'fcm-master-fcs';
+let ms = []; // [{ fcId, stores:[fcId, ...], live }]
 try { ms = JSON.parse(localStorage.getItem(KEY)) || ms; } catch {}
-
-const ADDRESS = [['Street No','streetNo'], ['Street Name','streetName'], ['Display Name','displayName'], ['Post Code','pincode'], ['Town','town'],
-  ['City','city'], ['State','state'], ['Country','country'], ['State Code','stateCode']];
-const FIELDS = ['name', ...ADDRESS.map(a => a[1]), 'gst', 'returnFc', 'rtoFc'];
-const OPTIONAL = ['streetName', 'displayName', 'town', 'country', 'stateCode'];
-// GST state codes. The first two digits of a GST number are the state code.
-const STATES = { 'Andaman and Nicobar Islands':'35', 'Andhra Pradesh':'37', 'Arunachal Pradesh':'12', 'Assam':'18', 'Bihar':'10', 'Chandigarh':'04',
-  'Chhattisgarh':'22', 'Dadra and Nagar Haveli and Daman and Diu':'26', 'Delhi':'07', 'Goa':'30', 'Gujarat':'24', 'Haryana':'06', 'Himachal Pradesh':'02',
-  'Jammu and Kashmir':'01', 'Jharkhand':'20', 'Karnataka':'29', 'Kerala':'32', 'Ladakh':'38', 'Lakshadweep':'31', 'Madhya Pradesh':'23',
-  'Maharashtra':'27', 'Manipur':'14', 'Meghalaya':'17', 'Mizoram':'15', 'Nagaland':'13', 'Odisha':'21', 'Puducherry':'34', 'Punjab':'03',
-  'Rajasthan':'08', 'Sikkim':'11', 'Tamil Nadu':'33', 'Telangana':'36', 'Tripura':'16', 'Uttar Pradesh':'09', 'Uttarakhand':'05', 'West Bengal':'19' };
-// A seller is used for invoicing only while it is live. New sellers start as not live.
-delete ms.enabled; // the old switch for all sellers
-// Sellers saved before these fields existed keep their old address in Street No.
-for (const s of ms.sellers) {
-  if (s.address) { s.streetNo ||= s.address; delete s.address; }
-  for (const k of FIELDS) s[k] ??= k === 'country' ? 'India' : k === 'displayName' ? s.name : '';
-}
-
-// Gives each new seller the next ID (MS001, MS002, ...). IDs are never reused, even after a delete.
-function assignIds() {
-  for (const s of ms.sellers) if (!s.sellerId) {
-    ms.lastId = (ms.lastId || 0) + 1;
-    s.sellerId = 'MS' + String(ms.lastId).padStart(3, '0');
-  }
-}
-assignIds();
-function save() { assignIds(); try { localStorage.setItem(KEY, JSON.stringify(ms)); } catch {} renderSellers(); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(ms)); } catch {} renderSellers(); }
 
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const known = id => FCS.find(f => same(f.fcId, id));
+const seller = id => ms.find(s => same(s.fcId, id));
+const ownerOf = (id, except) => ms.find(s => s.fcId !== except && s.stores.some(f => same(f, id)));
+const splitIds = t => t.split(/[\s,;]+/).filter(Boolean);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 for (const f of FCS) $('fc-options').append(new Option(f.name, f.fcId));
 
 // Filters: a seller matches when every applied filter matches.
 const msf = $('ms-filters');
-const MS_FILTERS = [['Master Seller','name'], ['FC ID','fcs']];
+const MS_FILTERS = [['Master FC ID','fcId'], ['Store ID','stores']];
 let applied = {};
 for (const [label, key] of MS_FILTERS) {
   const s = el('select', 'empty'); s.name = key; s.setAttribute('aria-label', label);
@@ -419,7 +388,7 @@ for (const [label, key] of MS_FILTERS) {
 function refreshFilters() {
   for (const [label, key] of MS_FILTERS) {
     const s = msf.elements[key], keep = s.value;
-    const values = [...new Set(ms.sellers.flatMap(x => x[key]))].sort();
+    const values = [...new Set(ms.flatMap(x => x[key]))].sort();
     s.replaceChildren(new Option(label, ''), ...values.map(v => new Option(v, v)));
     s.value = values.includes(keep) ? keep : '';
     s.classList.toggle('empty', !s.value);
@@ -430,56 +399,44 @@ function clearFilters() { applied = {}; for (const [, k] of MS_FILTERS) msf.elem
 msf.onsubmit = e => { e.preventDefault(); applied = Object.fromEntries([...new FormData(msf)].filter(([, v]) => v)); renderSellers(); };
 msf.onreset = e => { e.preventDefault(); clearFilters(); renderSellers(); };
 
-// One row per FC ID. Downloads use the same columns as uploads, so a download can be edited and uploaded.
-const SHEET = [['Master Seller Name','name'], ...ADDRESS, ['GST','gst'], ['Return FC ID','returnFc'], ['RTO FC ID','rtoFc'], ['FC ID','fcs']];
-const LABEL = Object.fromEntries(SHEET.map(([l, k]) => [k, l]));
-const sheetRows = sellers => sellers.flatMap(s => (s.fcs.length ? s.fcs : ['']).map(f => SHEET.map(([, k]) => k === 'fcs' ? f : s[k])));
+// One row per store. Downloads use the same columns as uploads, plus Status, so a download can be edited and uploaded.
+const HEAD = ['Master FC ID', 'Store ID'];
 function downloadSellers(ids) {
-  const list = ms.sellers.filter(s => !ids || ids.some(i => same(i, s.sellerId)));
-  if (!list.length) { toast(ids ? 'No master seller found for those Seller IDs.' : 'There are no master sellers to download.'); return; }
-  const rows = list.flatMap(s => sheetRows([s]).map(r => [s.sellerId, s.live ? 'Live' : 'Not live', ...r]));
-  saveBlob('master-sellers.xlsx', writeXlsx([['Seller ID', 'Status', ...SHEET.map(c => c[0])], ...rows]));
-  const lost = (ids || []).filter(i => !list.some(s => same(i, s.sellerId)));
+  const list = ms.filter(s => !ids || ids.some(i => same(i, s.fcId)));
+  if (!list.length) { toast(ids ? 'No master seller found for those Master FC IDs.' : 'There are no master sellers to download.'); return; }
+  const rows = list.flatMap(s => (s.stores.length ? s.stores : ['']).map(f => [s.fcId, f, s.live ? 'Live' : 'Not live']));
+  saveBlob('master-sellers.xlsx', writeXlsx([[...HEAD, 'Status'], ...rows]));
+  const lost = (ids || []).filter(i => !seller(i));
   if (lost.length) toast('Downloaded the rest. Not found: ' + some(lost));
 }
-$('ms-sample').onclick = () => saveBlob('sample-master-sellers.xlsx', writeXlsx([SHEET.map(c => c[0]), ...sheetRows([
-  { name:'Example Seller 1', streetNo:'12', streetName:'Example Street', displayName:'Example Seller 1 [Madurai]', pincode:'625001', town:'Example Town', city:'Madurai', state:'Tamil Nadu', country:'India', stateCode:'33', gst:'33AAAAA0000A1Z5', returnFc:'Example_FC_1', rtoFc:'Example_FC_1', fcs:['Example_FC_1', 'Example_FC_2'] },
-  { name:'Example Seller 2', streetNo:'34', streetName:'Example Road', displayName:'Example Seller 2 [Jaipur]', pincode:'302001', town:'Example Town', city:'Jaipur', state:'Rajasthan', country:'India', stateCode:'08', gst:'08AAAAA0000A1Z5', returnFc:'Example_FC_3', rtoFc:'Example_FC_3', fcs:['Example_FC_3'] },
-])]));
+$('ms-sample').onclick = () => saveBlob('sample-master-sellers.xlsx', writeXlsx([HEAD, ['Sample_201', 'Sample_101'], ['Sample_201', 'Sample_102'], ['Sample_202', 'Sample_103']]));
 $('ms-dl-all').onclick = () => downloadSellers();
 $('ms-dl-ids').onclick = () => {
-  const ids = $('ms-ids').value.split(/[\s,;]+/).filter(Boolean);
-  if (!ids.length) { toast('Enter at least one Seller ID.'); $('ms-ids').focus(); return; }
+  const ids = splitIds($('ms-ids').value);
+  if (!ids.length) { toast('Enter at least one Master FC ID.'); $('ms-ids').focus(); return; }
   downloadSellers(ids);
 };
 
 function renderSellers() {
   refreshFilters();
-  const list = ms.sellers.filter(s => Object.entries(applied).every(([k, v]) => [].concat(s[k]).includes(v)));
-  $('ms-none').hidden = !ms.sellers.length || !!list.length;
+  const list = ms.filter(s => Object.entries(applied).every(([k, v]) => [].concat(s[k]).includes(v)));
+  $('ms-none').hidden = !ms.length || !!list.length;
   $('ms-rows').replaceChildren(...list.map(s => {
     const tr = document.createElement('tr');
-    for (const v of [s.sellerId, s.name]) tr.insertCell().textContent = v;
-    const go = el('button', s.live ? 'btn plain' : 'btn', s.live ? 'Pause' : 'Go Live');
-    go.dataset.ms = 'live'; go.dataset.id = s.id; go.setAttribute('aria-label', `${go.textContent} ${s.name}`);
-    tr.insertCell().append(el('span', s.live ? 'state live' : 'state', s.live ? 'Live' : 'Not live'), go);
-    for (const v of [s.gst, s.returnFc, s.rtoFc]) tr.insertCell().textContent = v;
-    const td = tr.insertCell();
-    // Show the filtered FC ID first, so it is visible among many.
-    const fcs = [...s.fcs].sort((a, b) => (b === applied.fcs) - (a === applied.fcs));
-    if (!fcs.length) { const b = el('button', 'link', 'Add FC IDs'); b.dataset.ms = 'fcs'; b.dataset.id = s.id; td.append(b); }
-    fcs.slice(0, 4).forEach(f => td.append(el('span', 'chip', f)));
-    if (fcs.length > 4) { const b = el('button', 'link', `+${fcs.length - 4} more`); b.dataset.ms = 'fcs'; b.dataset.id = s.id; td.append(b); }
-    for (const [, k] of ADDRESS) tr.insertCell().textContent = s[k];
-    const act = tr.insertCell();
-    for (const [k, t, c] of [['edit', 'VIEW / EDIT', 'btn'], ['delete', 'Delete', 'link red']]) {
-      const b = el('button', c, t); b.dataset.ms = k; b.dataset.id = s.id; b.setAttribute('aria-label', t + ' ' + s.name); act.append(b);
-    }
+    const button = (act, text, cls) => { const b = el('button', cls, text); b.dataset.ms = act; b.dataset.id = s.fcId; b.setAttribute('aria-label', `${text} ${s.fcId}`); return b; };
+    tr.insertCell().textContent = s.fcId;
+    tr.insertCell().textContent = known(s.fcId)?.name || '';
+    tr.insertCell().append(el('span', s.live ? 'state live' : 'state', s.live ? 'Live' : 'Not live'), button('live', s.live ? 'Pause' : 'Go Live', s.live ? 'btn plain' : 'btn'));
+    // Show the filtered store first, so it is visible among many.
+    const td = tr.insertCell(), stores = [...s.stores].sort((a, b) => (b === applied.stores) - (a === applied.stores));
+    if (!stores.length) td.append(button('stores', 'Add Store IDs', 'link'));
+    stores.slice(0, 6).forEach(f => td.append(el('span', 'chip', f)));
+    if (stores.length > 6) td.append(button('stores', `+${stores.length - 6} more`, 'link'));
+    tr.insertCell().append(button('edit', 'VIEW / EDIT', 'btn'), button('delete', 'Delete', 'link red'));
     return tr;
   }));
 }
 
-const addressLine = d => `${['streetNo', 'streetName', 'town', 'city', 'state'].map(k => d[k]).filter(Boolean).join(', ')} - ${d.pincode}`;
 function ask(title, text, yes, danger, no = 'Cancel') {
   $('c-no').textContent = no;
   $('c-title').textContent = title; $('c-text').textContent = text;
@@ -494,58 +451,37 @@ function ask(title, text, yes, danger, no = 'Cancel') {
   });
 }
 
-// What still stops a seller from going live, as { field: message }.
-function notReady(s) {
-  const out = {};
-  for (const k of FIELDS) if (!OPTIONAL.includes(k)) {
-    const m = !s[k] ? `Fill in ${LABEL[k]} before going live.` : badFormat(k, s[k]) || (k === 'gst' ? gstMismatch(s.gst, s.state) : '');
-    if (m) out[k] = m;
-  }
-  return out;
-}
 async function toggleLive(s) {
   if (s.live) {
-    if (!await ask(`Pause ${s.name}?`, "New orders for its stores will be invoiced with each store's own details. The seller stays saved.", 'Pause', true)) return;
+    if (!await ask(`Pause ${s.fcId}?`, "Its stores will be invoiced with each store's own details. The setup stays saved.", 'Pause', true)) return;
   } else {
-    const missing = notReady(s), keys = Object.keys(missing);
-    if (keys.length) {
-      openEditor(s);
-      for (const k of keys) setError(k, missing[k]);
-      mf.elements[keys[0]].focus(); return;
-    }
-    if (!s.fcs.length) {
+    if (!s.stores.length) {
       openEditor(s, true);
-      $('fc-msg').append(el('div', 'err', 'Add at least one FC ID before going live.')); return;
+      $('fc-msg').append(el('div', 'err', 'Add at least one Store ID before going live.')); return;
     }
-    if (!await ask(`Go live with ${s.name}?`, `New orders assigned to its ${plural(s.fcs.length, 'store')} will be invoiced with GST ${s.gst}, ${addressLine(s)}.`, 'Go Live')) return;
+    const f = known(s.fcId);
+    if (!f?.gst || !f.state) { toast(`${s.fcId} has no GST or address in FC Details. Add it there first.`); return; }
+    if (!await ask(`Go live with ${s.fcId}?`, `Orders packed by its ${plural(s.stores.length, 'store')} will be invoiced as ${f.name}, ${f.state}, GST ${f.gst}.`, 'Go Live')) return;
   }
   s.live = !s.live; save();
-  toast(`${s.name} is ${s.live ? 'live' : 'paused'}.`);
+  toast(`${s.fcId} is ${s.live ? 'live' : 'paused'}.`);
 }
 
 // Add / edit panel. Nothing changes until Save.
-const mf = $('ms-form');
-for (const name of Object.keys(STATES)) $('m-state').add(new Option(name, name));
-$('m-state').addEventListener('change', () => {
-  $('m-stateCode').value = STATES[val('state')] || '';
-  if (val('gst')) setError('gst', check('gst'));
-});
-let editId, fcs, before;
-const val = k => mf.elements[k].value.trim();
-const snapshot = () => JSON.stringify([FIELDS.map(val), fcs, $('fc-input').value.trim()]);
-const ownerOf = (id, except) => ms.sellers.find(s => s.id !== except && s.fcs.some(f => same(f, id)));
-const owner = id => ownerOf(id, editId);
+const mf = $('ms-form'), mid = $('m-fcId');
+let editId, stores, before;
+const snapshot = () => JSON.stringify([mid.value.trim(), stores, $('fc-input').value.trim()]);
 
-function openEditor(s, toFcs) {
-  editId = s?.id; fcs = [...(s?.fcs || [])];
-  $('ed-title').textContent = s ? `Edit Master Seller Details (${s.sellerId})` : 'Add Master Seller Details';
+function openEditor(s, toStores) {
+  editId = s?.fcId; stores = [...(s?.stores || [])];
+  $('ed-title').textContent = s ? 'Edit Master Seller' : 'Add Master Seller';
   $('ed-save').textContent = s ? 'Save' : 'Add';
   $('ed-live').hidden = !s?.live;
-  for (const k of FIELDS) { mf.elements[k].value = s?.[k] || (k === 'country' ? 'India' : ''); setError(k, ''); }
+  mid.value = s?.fcId || ''; mid.readOnly = !!s; setError(''); showName();
   $('fc-input').value = $('fc-filter').value = ''; $('fc-msg').replaceChildren();
-  renderFcs(); before = snapshot();
+  renderStores(); before = snapshot();
   $('editor').showModal();
-  $(toFcs ? 'fc-input' : 'm-name').focus();
+  (s || toStores ? $('fc-input') : mid).focus();
 }
 async function closeEditor() {
   if (snapshot() !== before && !await ask('Discard your changes?', 'What you changed here has not been saved.', 'Discard', true, 'Keep editing')) return;
@@ -554,39 +490,60 @@ async function closeEditor() {
 $('ed-close').onclick = closeEditor;
 $('editor').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeEditor(); } });
 
-function renderFcs() {
+function showName() {
+  const f = known(mid.value.trim());
+  $('m-name').textContent = f ? `${f.name}, ${f.state}, GST ${f.gst || 'missing'}` : 'Name, address, GST, Return FC and RTO FC are read from FC Details.';
+}
+function checkMaster() {
+  const v = mid.value.trim();
+  if (!v) return 'Enter the Master FC ID.';
+  if (!known(v)) return `${v} is not in FC Details.`;
+  return !editId && seller(v) ? `${known(v).fcId} is already a master seller.` : '';
+}
+function setError(msg) {
+  $('err-fcId')?.remove(); mid.setAttribute('aria-invalid', !!msg);
+  if (msg) { const e = el('div', 'err', msg); e.id = 'err-fcId'; mid.after(e); }
+  mid.setAttribute('aria-describedby', msg ? 'err-fcId m-name' : 'm-name');
+}
+mid.oninput = () => { setError(''); showName(); };
+mid.onblur = () => { if (mid.value.trim()) setError(checkMaster()); };
+
+function renderStores() {
   const q = $('fc-filter').value.trim().toLowerCase();
-  $('fc-count').textContent = fcs.length;
-  $('fc-filter').hidden = fcs.length <= 8;
-  $('fc-list').hidden = !fcs.length;
-  $('fc-list').replaceChildren(...fcs.filter(f => fcs.length <= 8 || f.toLowerCase().includes(q)).map(f => {
+  $('fc-count').textContent = stores.length;
+  $('fc-filter').hidden = stores.length <= 8;
+  $('fc-list').hidden = !stores.length;
+  $('fc-list').replaceChildren(...stores.filter(f => stores.length <= 8 || f.toLowerCase().includes(q)).map(f => {
     const li = el('li'), info = el('div');
-    info.append(el('div', '', f), el('div', 'sub', known(f)?.name || 'Not in the FC list. Check the ID.'));
+    info.append(el('div', '', f), el('div', 'sub', known(f)?.name || 'No longer in FC Details'));
     const b = el('button', 'link red', 'Remove'); b.type = 'button'; b.setAttribute('aria-label', 'Remove ' + f);
-    b.onclick = () => { fcs = fcs.filter(x => x !== f); renderFcs(); $('fc-input').focus(); };
+    b.onclick = () => { stores = stores.filter(x => x !== f); renderStores(); $('fc-input').focus(); };
     li.append(info, b); return li;
   }));
 }
-$('fc-filter').oninput = renderFcs;
+$('fc-filter').oninput = renderStores;
 
-// An FC can have only one master seller. IDs already under another seller are refused and stay in the box.
-// Returns false if any were refused.
-function addFcs() {
-  const ids = $('fc-input').value.split(/[\s,;]+/).filter(Boolean), taken = [], dup = [];
-  $('fc-msg').replaceChildren();
-  for (const raw of ids) {
-    const id = known(raw)?.fcId || raw;
-    if (fcs.some(f => same(f, id))) dup.push(id);
-    else if (owner(id)) { if (!taken.some(t => same(t, id))) taken.push(id); }
-    else fcs.unshift(id);
-  }
-  $('fc-input').value = taken.join(', '); $('fc-filter').value = '';
-  if (dup.length) $('fc-msg').append(el('div', 'hint', 'Already in this list: ' + [...new Set(dup)].join(', ')));
-  for (const id of taken) $('fc-msg').append(el('div', 'err', `${id} is already under ${owner(id).name}. Remove it there first.`));
-  renderFcs();
-  return !taken.length;
+// Why a store cannot be added under master seller `id`, or ''.
+function refuse(raw, id) {
+  if (!known(raw)) return `${raw} is not in FC Details.`;
+  const o = ownerOf(raw, id);
+  return o ? `${known(raw).fcId} is already under ${o.fcId}. Remove it there first.` : '';
 }
-$('fc-add').onclick = () => { addFcs(); $('fc-input').focus(); };
+// Refused IDs stay in the box with the reason. Returns false if any were refused.
+function addStores() {
+  const bad = new Map(), dup = new Set();
+  $('fc-msg').replaceChildren();
+  for (const raw of splitIds($('fc-input').value)) {
+    const why = refuse(raw, editId), id = known(raw)?.fcId;
+    if (why) bad.set(raw, why); else if (stores.includes(id)) dup.add(id); else stores.unshift(id);
+  }
+  $('fc-input').value = [...bad.keys()].join(', '); $('fc-filter').value = '';
+  if (dup.size) $('fc-msg').append(el('div', 'hint', 'Already in this list: ' + [...dup].join(', ')));
+  for (const why of bad.values()) $('fc-msg').append(el('div', 'err', why));
+  renderStores();
+  return !bad.size;
+}
+$('fc-add').onclick = () => { addStores(); $('fc-input').focus(); };
 // A single-line input drops line breaks, which would join IDs copied from an Excel column.
 for (const id of ['fc-input', 'ms-ids']) $(id).addEventListener('paste', e => {
   const t = e.clipboardData.getData('text');
@@ -595,59 +552,29 @@ for (const id of ['fc-input', 'ms-ids']) $(id).addEventListener('paste', e => {
   const i = e.target;
   i.setRangeText(t.trim().split(/[\r\n\t]+/).join(', '), i.selectionStart, i.selectionEnd, 'end');
 });
-$('fc-input').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addFcs(); } };
-
-function badFormat(k, v) {
-  if (k === 'pincode' && !/^[1-9]\d{5}$/.test(v)) return 'Post Code must be 6 digits.';
-  if (k === 'gst' && !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/i.test(v)) return 'Enter a valid 15-character GST number, like 33AAAAA0000A1Z5.';
-  return '';
-}
-function gstMismatch(gst, state) {
-  const code = gst.slice(0, 2), from = Object.keys(STATES).find(n => STATES[n] === code);
-  return state && code !== STATES[state] ? `GST starts with ${code}${from ? ` (${from})` : ''}, but the State is ${state} (${STATES[state]}).` : '';
-}
-function check(k) {
-  const v = val(k);
-  if (!v) return OPTIONAL.includes(k) ? '' : { name:'Enter the master seller name.', streetNo:'Enter the street no.', pincode:'Enter the post code.', city:'Enter the city.', state:'Select the state.', gst:'Enter the GST number.', returnFc:'Enter the Return FC ID.', rtoFc:'Enter the RTO FC ID.' }[k];
-  if (k === 'name' && ms.sellers.some(s => s.id !== editId && same(s.name, v))) return 'A master seller with this name already exists.';
-  return badFormat(k, v) || (k === 'gst' ? gstMismatch(v, val('state')) : '');
-}
-function setError(k, msg) {
-  const input = mf.elements[k], id = 'err-' + k;
-  $(id)?.remove();
-  input.setAttribute('aria-invalid', !!msg);
-  if (msg) { const e = el('div', 'err', msg); e.id = id; input.after(e); input.setAttribute('aria-describedby', id); }
-  else input.removeAttribute('aria-describedby');
-}
-for (const k of FIELDS) {
-  mf.elements[k].addEventListener('blur', () => { if (val(k)) setError(k, check(k)); });
-  mf.elements[k].addEventListener('input', () => setError(k, ''));
-}
+$('fc-input').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addStores(); } };
 
 mf.onsubmit = e => {
   e.preventDefault();
-  const bad = FIELDS.filter(k => { const m = check(k); setError(k, m); return m; });
-  if (bad.length) { mf.elements[bad[0]].focus(); return; }
-  if ($('fc-input').value.trim() && !addFcs()) { $('fc-msg').scrollIntoView({ block:'center' }); return; }
-  const s = Object.fromEntries(FIELDS.map(k => [k, val(k)]));
-  s.gst = s.gst.toUpperCase(); s.displayName ||= s.name; s.fcs = fcs;
-  for (const k of ['returnFc', 'rtoFc']) s[k] = known(s[k])?.fcId || s[k];
-  const old = ms.sellers.find(o => o.id === editId);
-  if (old) Object.assign(old, s); else ms.sellers.unshift({ id:'s' + Date.now(), ...s });
+  const m = checkMaster(); setError(m);
+  if (m) { mid.focus(); return; }
+  if ($('fc-input').value.trim() && !addStores()) { $('fc-msg').scrollIntoView({ block:'center' }); return; }
+  const fcId = known(mid.value.trim()).fcId, old = editId && seller(editId);
+  if (old) old.stores = stores; else ms.unshift({ fcId, stores, live:false });
   clearFilters();
   $('editor').close(); save();
-  toast(s.name + (old ? ' updated.' : ' added. Press Go Live when it is ready.'));
+  toast(fcId + (old ? ' updated.' : ' added. Press Go Live when it is ready.'));
 };
 
 $('ms-page').addEventListener('click', async e => {
   const b = e.target.closest('[data-ms]'); if (!b) return;
-  const s = ms.sellers.find(x => x.id === b.dataset.id);
-  if (b.dataset.ms === 'live') return toggleLive(s);
-  if (b.dataset.ms !== 'delete') return openEditor(s, b.dataset.ms === 'fcs');
-  const n = s.fcs.length;
-  if (!await ask(`Delete ${s.name}?`, (n && s.live ? `${plural(n, 'store')} under it will go back to being invoiced with ${n === 1 ? 'its' : 'their'} own details. ` : '') + 'This cannot be undone.', 'Delete', true)) return;
-  ms.sellers = ms.sellers.filter(x => x !== s); save();
-  toast(s.name + ' deleted.');
+  const s = b.dataset.id && seller(b.dataset.id), act = b.dataset.ms;
+  if (act === 'live') return toggleLive(s);
+  if (act !== 'delete') return openEditor(s, act === 'stores');
+  const n = s.stores.length;
+  if (!await ask(`Delete ${s.fcId} as a master seller?`, (n && s.live ? `${plural(n, 'store')} under it will go back to being invoiced with ${n === 1 ? 'its' : 'their'} own details. ` : '') + 'The FC itself stays in FC Details. This cannot be undone.', 'Delete', true)) return;
+  ms = ms.filter(x => x !== s); save();
+  toast(s.fcId + ' deleted.');
 });
 
 // ---------- Excel files ----------
@@ -664,7 +591,7 @@ function writeXlsx(rows) {
     'xl/workbook.xml': `${XML}<workbook xmlns="${XNS}spreadsheetml/2006/main" xmlns:r="${XNS}officeDocument/2006/relationships"><sheets><sheet name="Master Sellers" sheetId="1" r:id="rId1"/></sheets></workbook>`,
     'xl/_rels/workbook.xml.rels': `${XML}<Relationships xmlns="${XNS}package/2006/relationships"><Relationship Id="rId1" Type="${XNS}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${XNS}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
     'xl/styles.xml': `${XML}<styleSheet xmlns="${XNS}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="49" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
-    'xl/worksheets/sheet1.xml': `${XML}<worksheet xmlns="${XNS}spreadsheetml/2006/main"><cols>${rows[0].map((_, i) => `<col min="${i + 1}" max="${i + 1}" width="${/Street|Name/.test(rows[0][i]) ? 30 : 18}" style="1" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r, i) => `<row r="${i + 1}">${r.map((v, c) => cell(v, c, i)).join('')}</row>`).join('')}</sheetData></worksheet>`,
+    'xl/worksheets/sheet1.xml': `${XML}<worksheet xmlns="${XNS}spreadsheetml/2006/main"><cols>${rows[0].map((_, i) => `<col min="${i + 1}" max="${i + 1}" width="22" style="1" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r, i) => `<row r="${i + 1}">${r.map((v, c) => cell(v, c, i)).join('')}</row>`).join('')}</sheetData></worksheet>`,
   });
 }
 function crc32(bytes) {
@@ -746,62 +673,39 @@ function planUpload(rows, mode) {
   const err = (n, msg) => errors.push({ n, msg });
   rows = rows.filter(r => r.cells.some(c => c?.trim()));
   if (!rows.length) return { errors:[{ msg:'The file is empty.' }] };
-  const heads = Array.from(rows[0].cells, key), at = {};
-  for (const [label, k] of SHEET) {
-    at[k] = heads.findIndex(h => h === key(label) || (k === 'fcs' && h === 'fcids') || (k === 'pincode' && h === 'pincode'));
-    if (at[k] < 0 && (k === 'name' || (mode === 'create' && k !== 'fcs' && !OPTIONAL.includes(k)))) err(0, `The "${label}" column is missing. Use the same column names as the sample file.`);
-  }
+  const heads = Array.from(rows[0].cells, key), at = HEAD.map(h => heads.findIndex(x => x === key(h) || x === key(h) + 's'));
+  HEAD.forEach((h, i) => { if (at[i] < 0) err(0, `The "${h}" column is missing. Use the same column names as the sample file.`); });
   if (errors.length) return { errors };
   for (const { n, cells } of rows.slice(1)) {
-    const get = k => (cells[at[k]] || '').trim(), name = get('name');
-    if (!name) { err(n, 'Enter the master seller name.'); continue; }
-    let g = groups.get(name.toLowerCase());
-    if (!g) groups.set(name.toLowerCase(), g = { name, n, data:{}, from:{}, fcs:[], old:ms.sellers.find(s => same(s.name, name)) });
-    for (const k of FIELDS.slice(1)) {
-      let v = get(k); if (!v || k === 'stateCode') continue; // State Code always follows the State.
-      if (k === 'state') {
-        const state = Object.keys(STATES).find(n => same(n, v.replace(/\s*&\s*/g, ' and ').replace(/\s+/g, ' ')));
-        if (!state) { err(n, `"${v}" is not a state. Use the full name, like Tamil Nadu.`); g.data.state ??= ''; continue; }
-        v = state;
-      }
-      if (k === 'country') { if (!same(v, 'India')) err(n, 'Country must be India.'); v = 'India'; }
-      if (k === 'gst') v = v.toUpperCase();
-      if (k === 'returnFc' || k === 'rtoFc') v = known(v)?.fcId || v;
-      if (!g.data[k]) { g.data[k] = v; g.from[k] = n; const m = badFormat(k, v); if (m) err(n, m); }
-      else if (!same(g.data[k], v)) err(n, `${LABEL[k]} for ${name} is different from row ${g.from[k]}.`);
+    const [master, list] = at.map(i => (cells[i] || '').trim());
+    if (!master) { err(n, 'Enter the Master FC ID.'); continue; }
+    let g = groups.get(master.toLowerCase());
+    if (!g) {
+      groups.set(master.toLowerCase(), g = { fcId:known(master)?.fcId || master, stores:[], old:seller(master) });
+      if (!known(master)) err(n, `${master} is not in FC Details.`);
+      else if (mode === 'create' && g.old) err(n, `${g.fcId} is already a master seller. Use Update Sellers to change it.`);
+      else if (mode === 'update' && !g.old) err(n, `${g.fcId} is not a master seller yet. Use Create Sellers to add it.`);
     }
-    for (const raw of get('fcs').split(/[\s,;]+/).filter(Boolean)) {
-      const id = known(raw)?.fcId || raw, other = seen.get(id.toLowerCase());
-      if (!other) {
-        seen.set(id.toLowerCase(), g); g.fcs.push(id);
-        const owned = ownerOf(id, g.old?.id);
-        if (owned) err(n, `${id} is already under ${owned.name}. Remove it there first.`);
-      }
-      else if (other !== g) err(n, `${id} is also under ${other.name} in this file. An FC can have only one master seller.`);
+    for (const raw of splitIds(list)) {
+      const id = raw.toLowerCase(), other = seen.get(id);
+      if (other) { if (other !== g) err(n, `${raw} is also under ${other.fcId} in this file. A store can have only one Master FC ID.`); continue; }
+      seen.set(id, g);
+      const why = refuse(raw, g.old?.fcId);
+      if (why) err(n, why); else g.stores.push(known(raw).fcId);
     }
   }
-  if (!groups.size) err(0, 'The file has column names but no sellers.');
+  if (!groups.size && !errors.length) err(0, 'The file has column names but no rows.');
   for (const g of groups.values()) {
-    if (mode === 'create' && g.old) err(g.n, `${g.name} already exists. Use Update Sellers to change it.`);
-    if (mode === 'update' && !g.old) err(g.n, `${g.name} does not exist. Use Create Sellers to add it.`);
-    if (mode === 'create') for (const k of FIELDS.slice(1)) if (!(k in g.data) && !OPTIONAL.includes(k)) err(g.n, `${LABEL[k]} is missing for ${g.name}.`);
-    if (g.data.state) g.data.stateCode = STATES[g.data.state];
-    const gst = g.data.gst || g.old?.gst, state = g.data.state ?? g.old?.state;
-    if ((g.data.gst || g.data.state) && gst && !badFormat('gst', gst) && gstMismatch(gst, state)) err(g.from.gst || g.from.state, gstMismatch(gst, state));
-    if (!g.old) g.data = { streetName:'', town:'', country:'India', displayName:g.name, ...g.data };
-    g.changed = Object.keys(g.data).filter(k => g.old && g.old[k] !== g.data[k]);
-    g.added = g.fcs.filter(f => !g.old?.fcs.some(x => same(x, f)));
-    g.missing = g.old && g.fcs.length ? g.old.fcs.filter(f => !seen.has(f.toLowerCase())) : [];
+    g.added = g.stores.filter(f => !g.old?.stores.includes(f));
+    g.missing = g.old && g.stores.length ? g.old.stores.filter(f => !g.stores.includes(f)) : [];
   }
-  return { errors:errors.sort((a, b) => a.n - b.n), groups:[...groups.values()] };
+  return { errors, groups:[...groups.values()] };
 }
 
 function applyUpload(groups, removeMissing) {
   for (const g of [...groups].reverse()) {
-    const s = g.old || { id:'s' + Date.now() + Math.random().toString(36).slice(2), name:g.name, fcs:[] };
-    Object.assign(s, g.data);
-    s.fcs = [...s.fcs.filter(f => !removeMissing || !g.missing.includes(f)), ...g.added];
-    if (!g.old) ms.sellers.unshift(s);
+    if (!g.old) ms.unshift({ fcId:g.fcId, stores:g.added, live:false });
+    else g.old.stores = [...g.old.stores.filter(f => !removeMissing || !g.missing.includes(f)), ...g.added];
   }
   clearFilters(); save();
 }
@@ -820,23 +724,20 @@ function showUpload(fileName, mode, { errors, groups }) {
   } else {
     const word = mode === 'create' ? 'Create' : 'Update', title = plural(groups.length, 'Seller');
     const missing = groups.flatMap(g => g.missing), box = el('input'); box.type = 'checkbox';
-    const touched = () => groups.filter(g => !g.old || g.changed.length || g.added.length || (box.checked && g.missing.length));
+    const touched = () => groups.filter(g => !g.old || g.added.length || (box.checked && g.missing.length));
     $('b-title').textContent = 'Check before you ' + word.toLowerCase();
-    body.append(el('p', '', `${fileName} has ${title.toLowerCase()}. Nothing is saved until you press the button below.${mode === 'create' ? ' New sellers are not live until you press Go Live.' : groups.some(g => g.old.live) ? ' Changes to live sellers apply to new orders straight away.' : ''}`));
-    const unknown = groups.flatMap(g => g.added).filter(f => !known(f));
-    if (unknown.length) body.append(el('div', 'notice', `Not in the FC list, please check: ${some(unknown)}`));
+    body.append(el('p', '', `${fileName} has ${title.toLowerCase()}. Nothing is saved until you press the button below.${mode === 'create' ? ' New sellers are not live until you press Go Live.' : groups.some(g => g.old.live) ? ' Changes to live sellers apply to orders packed from now on.' : ''}`));
     if (missing.length) {
-      const l = el('label'); l.append(box, el('span', '', `Also remove ${plural(missing.length, 'FC ID')} not in this file: ${some(missing)}`)); body.append(l);
+      const l = el('label'); l.append(box, el('span', '', `Also remove ${plural(missing.length, 'store')} not in this file: ${some(missing)}`)); body.append(l);
     }
     body.append(ul);
     const draw = () => {
       ul.replaceChildren(...groups.map(g => {
         const li = el('li'), line = t => li.append(el('div', 'sub', t));
-        li.append(el('strong', '', (g.old?.name || g.name) + (g.old?.live ? ' (live)' : '')));
-        if (!g.old) line(`${addressLine(g.data)}, GST ${g.data.gst}`);
-        for (const k of g.changed) line(`${LABEL[k]}: ${g.old[k] || '(blank)'} \u2192 ${g.data[k]}`);
-        if (g.added.length) line(`Adds ${plural(g.added.length, 'FC ID')}: ${some(g.added)}`);
-        if (box.checked && g.missing.length) line(`Removes ${plural(g.missing.length, 'FC ID')}: ${some(g.missing)}`);
+        li.append(el('strong', '', g.fcId + (g.old?.live ? ' (live)' : '')));
+        if (!g.old) line(known(g.fcId).name);
+        if (g.added.length) line(`Adds ${plural(g.added.length, 'store')}: ${some(g.added)}`);
+        if (box.checked && g.missing.length) line(`Removes ${plural(g.missing.length, 'store')}: ${some(g.missing)}`);
         if (!touched().includes(g)) line('No changes');
         return li;
       }));
